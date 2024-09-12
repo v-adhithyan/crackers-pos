@@ -248,16 +248,16 @@ class BillActivity : AppCompatActivity() {
     }
 
     private fun saveBillToDatabase() {
-//        val bill = BillEntry(
-//            items = billDetails.toString(),
-//            totalAmount = totalBillValue,
-//            date = System.currentTimeMillis()
-//        )
-//
-//        // Save the bill to the database
-//        CoroutineScope(Dispatchers.IO).launch {
-//            val db = AppDatabase.getDatabase(this@BillActivity)
-//            db.billDao().insertBill(bill)
-//        }
+        val bill = Bill(
+            items = billDetails.toString(),
+            totalAmount = totalBillValue,
+            date = System.currentTimeMillis()
+        )
+
+        // Save the bill to the database
+        CoroutineScope(Dispatchers.IO).launch {
+            val db = AppDatabase.getDatabase(this@BillActivity)
+            db.billDao().insertBill(bill)
+        }
     }
 }

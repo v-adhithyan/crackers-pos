@@ -5,6 +5,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class InventoryAdapter(private val items: List<InventoryItem>) :
     RecyclerView.Adapter<InventoryAdapter.InventoryViewHolder>() {
@@ -31,4 +34,29 @@ class InventoryAdapter(private val items: List<InventoryItem>) :
             "Price: ₹${item.sellingPrice}".also { priceView.text = it }
         }
     }
+}
+
+class BillAdapter(private val bills: List<Bill>) : RecyclerView.Adapter<BillAdapter.BillViewHolder>() {
+
+    // ViewHolder for each Bill item
+    class BillViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        val billIdTextView: TextView = itemView.findViewById(R.id.billIdTextView)
+        val billDetailsTextView: TextView = itemView.findViewById(R.id.billDetailsTextView)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BillViewHolder {
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_bill, parent, false)
+        return BillViewHolder(view)
+    }
+
+    override fun onBindViewHolder(holder: BillViewHolder, position: Int) {
+        val bill = bills[position]
+        val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+        val date = dateFormat.format(Date(bill.date))
+
+        holder.billIdTextView.text = "Bill ID: ${bill.id} | Date: $date"
+        holder.billDetailsTextView.text = "Total: ₹${bill.totalAmount}"
+    }
+
+    override fun getItemCount(): Int = bills.size
 }

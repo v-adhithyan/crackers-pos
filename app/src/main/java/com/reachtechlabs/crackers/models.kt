@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
-import androidx.room.ForeignKey
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
@@ -20,6 +19,14 @@ data class InventoryItem(
     val sellingPrice: Double
 )
 
+@Entity(tableName = "bills")
+data class Bill(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val items: String,
+    val totalAmount: Double,
+    val date: Long // Store the date in milliseconds
+)
+
 @Dao
 interface InventoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -32,9 +39,19 @@ interface InventoryDao {
     suspend fun getAllItems(): List<InventoryItem>
 }
 
-@Database(entities = [InventoryItem::class], version = 2)
+@Dao
+interface BillDao {
+    @Insert
+    suspend fun insertBill(bill: Bill)
+
+    @Query("SELECT * FROM bills ORDER BY date DESC")
+    suspend fun getAllBills(): List<Bill>
+}
+
+@Database(entities = [InventoryItem::class, Bill::class], version = 1)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun inventoryDao(): InventoryDao
+    abstract fun billDao(): BillDao
 
     companion object {
         @Volatile
