@@ -1,0 +1,250 @@
+package com.reachtechlabs.crackers
+
+import android.annotation.SuppressLint
+import android.graphics.Paint
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
+import android.print.pdf.PrintedPdfDocument
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.FileOutputStream
+import java.io.IOException
+
+class BillActivity : AppCompatActivity() {
+
+    private lateinit var itemIdInput: EditText
+    private lateinit var searchButton: Button
+    private lateinit var itemDetailsTextView: TextView
+    private lateinit var quantityInput: EditText
+    private lateinit var addItemButton: Button
+    private lateinit var billItemsTextView: TextView
+    private lateinit var printBillButton: Button
+    private var currentItem: InventoryItem? = null
+    private var billDetails = StringBuilder()
+    private var totalBillValue = 0.0
+    private var itemCount = 0
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_bill)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+
+        itemIdInput = findViewById(R.id.itemIdInput)
+        searchButton = findViewById(R.id.searchButton)
+        itemDetailsTextView = findViewById(R.id.itemDetailsTextView)
+        quantityInput = findViewById(R.id.quantityInput)
+        addItemButton = findViewById(R.id.addItemButton)
+        billItemsTextView = findViewById(R.id.billItemsTextView)
+        printBillButton = findViewById(R.id.printBillButton)
+
+        searchButton.setOnClickListener {
+            val itemId = itemIdInput.text.toString().trim()
+            if (itemId.isNotEmpty()) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    searchItemById(itemId)
+                }
+            }
+        }
+
+        quantityInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                updateTotalPrice()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        addItemButton.setOnClickListener {
+            addItemToBill()
+        }
+
+        printBillButton.setOnClickListener {
+            // Handle print action here
+            if(billDetails.toString().isNotEmpty()) {
+                Toast.makeText(this@BillActivity, "Printing bill ..", Toast.LENGTH_LONG).show()
+                printReceipt()
+            } else {
+                Toast.makeText(this@BillActivity, "No items added to bill..", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private suspend fun searchItemById(itemId: String) {
+        val db = AppDatabase.getDatabase(this)
+        val item = db.inventoryDao().getItemById(itemId.toInt())
+
+        withContext(Dispatchers.Main) {
+            if (item != null) {
+                currentItem = item
+                itemIdInput.isEnabled = false
+                itemDetailsTextView.visibility = View.VISIBLE
+                quantityInput.visibility = View.VISIBLE
+                addItemButton.visibility = View.VISIBLE
+                billItemsTextView.visibility = View.VISIBLE
+
+                itemDetailsTextView.text = "Item: ${item.name}, Price: ₹${item.sellingPrice}"
+            } else {
+                itemDetailsTextView.visibility = View.VISIBLE
+                itemDetailsTextView.text = "Item not found."
+            }
+        }
+    }
+
+    private fun updateTotalPrice() {
+        currentItem?.let {
+            val quantity = quantityInput.text.toString().toIntOrNull() ?: 0
+            val totalPrice = quantity * it.sellingPrice
+            itemDetailsTextView.text = "Item: ${it.name}, Price: ₹${it.sellingPrice}, Total: ₹$totalPrice"
+        }
+    }
+
+    private fun addItemToBill() {
+        currentItem?.let {
+            val quantity = quantityInput.text.toString().toIntOrNull() ?: 0
+            val totalPrice = quantity * it.sellingPrice
+            totalBillValue += totalPrice
+            itemCount++
+
+            // Update the bill details with numbering and formatted string
+            billDetails.append("$itemCount. ${it.name}: ₹${it.sellingPrice} * $quantity = ₹$totalPrice\n")
+            billItemsTextView.text = "${billDetails}\nCurrent Total: ₹$totalBillValue"
+
+            // Reset input fields
+            itemIdInput.isEnabled = true
+            itemIdInput.text.clear()
+            quantityInput.text.clear()
+            itemDetailsTextView.text = ""
+            itemDetailsTextView.visibility = View.GONE
+            quantityInput.visibility = View.GONE
+            addItemButton.visibility = View.GONE
+            currentItem = null
+        }
+    }
+
+    private fun printReceipt() {
+        // Get the PrintManager
+        val printManager = this.getSystemService(PRINT_SERVICE) as PrintManager
+
+        // Create a custom PrintDocumentAdapter
+        val printAdapter: PrintDocumentAdapter = object : PrintDocumentAdapter() {
+            private var pdfDocument: PrintedPdfDocument? = null
+
+            override fun onLayout(
+                oldAttributes: PrintAttributes,
+                newAttributes: PrintAttributes,
+                cancellationSignal: CancellationSignal,
+                callback: LayoutResultCallback,
+                extras: Bundle
+            ) {
+                // Create the PrintedPdfDocument
+                pdfDocument = PrintedPdfDocument(this@BillActivity, newAttributes)
+
+                // Create a new print document info
+                val info = PrintDocumentInfo.Builder("receipt")
+                    .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                    .build()
+
+                // Report layout finished
+                callback.onLayoutFinished(info, true)
+            }
+
+            override fun onWrite(
+                pages: Array<PageRange>,
+                destination: ParcelFileDescriptor,
+                cancellationSignal: CancellationSignal,
+                callback: WriteResultCallback
+            ) {
+                // Start a new page
+                val page = pdfDocument!!.startPage(0)
+                if (page != null) {
+                    val canvas = page.canvas
+                    val paint = Paint().apply {
+                        textSize = 24f
+                    }
+                    val xPos = 50
+                    var yPos = 50
+
+                    // Draw header
+                    canvas.drawText("Arulmigu Masaniamman Agenies", xPos.toFloat(), yPos.toFloat(), paint)
+                    yPos += 40
+//                    canvas.drawText("Address Line 1", xPos.toFloat(), yPos.toFloat(), paint)
+//                    yPos += 30
+//                    canvas.drawText("Address Line 2", xPos.toFloat(), yPos.toFloat(), paint)
+//                    yPos += 30
+                    canvas.drawText("-------------------------------", xPos.toFloat(), yPos.toFloat(), paint)
+                    yPos += 40
+
+                    // Draw bill items
+                    val billLines = billDetails.toString().split("\n")
+                    billLines.forEach { line ->
+                        if (line.isNotBlank()) {
+                            canvas.drawText(line, xPos.toFloat(), yPos.toFloat(), paint)
+                            yPos += 30
+                        }
+                    }
+
+                    // Draw total amount
+                    canvas.drawText("-------------------------------", xPos.toFloat(), yPos.toFloat(), paint)
+                    yPos += 30
+                    canvas.drawText("Total: ₹$totalBillValue", xPos.toFloat(), yPos.toFloat(), paint)
+                    yPos += 40
+
+                    // Draw footer
+                    canvas.drawText("-------------------------------", xPos.toFloat(), yPos.toFloat(), paint)
+                    yPos += 30
+                    canvas.drawText("Thank you for shopping!", xPos.toFloat(), yPos.toFloat(), paint)
+
+                    // Finish the page
+                    pdfDocument!!.finishPage(page)
+
+                    // Write the document to the destination
+                    try {
+                        FileOutputStream(destination.fileDescriptor).use { out ->
+                            pdfDocument!!.writeTo(out)
+                        }
+                    } catch (e: IOException) {
+                        e.printStackTrace()
+                    } finally {
+                        pdfDocument!!.close()
+                        pdfDocument = null
+                    }
+
+                    // Finish writing
+                    callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+                }
+            }
+
+            override fun onFinish() {
+                super.onFinish()
+            }
+        }
+
+        // Print the document
+        printManager.print("Receipt", printAdapter, null)
+    }
+
+}
