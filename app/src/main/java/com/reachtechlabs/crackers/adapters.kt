@@ -32,30 +32,3 @@ class InventoryAdapter(private val items: List<InventoryItem>) :
         }
     }
 }
-
-class BillAdapter(private val items: List<BillItem>) : RecyclerView.Adapter<BillAdapter.BillViewHolder>() {
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BillViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.bill_item_view, parent, false)
-        return BillViewHolder(view)
-    }
-
-    override fun onBindViewHolder(holder: BillViewHolder, position: Int) {
-        val item = items[position]
-        holder.bind(item)
-    }
-
-    override fun getItemCount(): Int = items.size
-
-    class BillViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        private val nameTextView: TextView = itemView.findViewById(R.id.itemNameTextView)
-        private val quantityTextView: TextView = itemView.findViewById(R.id.itemQuantityTextView)
-        private val priceTextView: TextView = itemView.findViewById(R.id.itemPriceTextView)
-
-        fun bind(item: BillItem) {
-            "Qty: ${item.quantity}".also { quantityTextView.text = it }
-                .also { nameTextView.text = it }
-            "₹${item.price}".also { priceTextView.text = it }
-        }
-    }
-}

@@ -1,6 +1,5 @@
 package com.reachtechlabs.crackers
 
-import android.annotation.SuppressLint
 import android.graphics.Paint
 import android.os.Bundle
 import android.os.CancellationSignal
@@ -147,6 +146,7 @@ class BillActivity : AppCompatActivity() {
 
     private fun printReceipt() {
         // Get the PrintManager
+        saveBillToDatabase()
         val printManager = this.getSystemService(PRINT_SERVICE) as PrintManager
 
         // Create a custom PrintDocumentAdapter
@@ -183,7 +183,7 @@ class BillActivity : AppCompatActivity() {
                 if (page != null) {
                     val canvas = page.canvas
                     val paint = Paint().apply {
-                        textSize = 24f
+                        textSize = 30f
                     }
                     val xPos = 50
                     var yPos = 50
@@ -247,4 +247,17 @@ class BillActivity : AppCompatActivity() {
         printManager.print("Receipt", printAdapter, null)
     }
 
+    private fun saveBillToDatabase() {
+//        val bill = BillEntry(
+//            items = billDetails.toString(),
+//            totalAmount = totalBillValue,
+//            date = System.currentTimeMillis()
+//        )
+//
+//        // Save the bill to the database
+//        CoroutineScope(Dispatchers.IO).launch {
+//            val db = AppDatabase.getDatabase(this@BillActivity)
+//            db.billDao().insertBill(bill)
+//        }
+    }
 }

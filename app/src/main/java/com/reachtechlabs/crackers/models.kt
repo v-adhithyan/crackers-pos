@@ -20,29 +20,6 @@ data class InventoryItem(
     val sellingPrice: Double
 )
 
-@Entity(tableName = "bills")
-data class Bill(
-    @PrimaryKey(autoGenerate = true) val billId: Int = 0,
-    val date: Long,
-    val total: Double
-)
-
-@Entity(
-    tableName = "bill_items",
-    foreignKeys = [
-        ForeignKey(entity = Bill::class, parentColumns = ["billId"], childColumns = ["billId"]),
-        ForeignKey(entity = InventoryItem::class, parentColumns = ["id"], childColumns = ["inventoryId"])
-    ]
-)
-
-data class BillItem(
-    @PrimaryKey(autoGenerate = true) val itemId: Int = 0,
-    val billId: Int,
-    val inventoryId: Int,
-    val quantity: Int,
-    val price: Double
-)
-
 @Dao
 interface InventoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -51,17 +28,11 @@ interface InventoryDao {
     @Query("SELECT * FROM inventory WHERE id = :id")
     suspend fun getItemById(id: Int): InventoryItem?
 
-    @Insert
-    suspend fun insertBill(bill: Bill): Long
-
-    @Insert
-    suspend fun insertBillItems(billItems: List<BillItem>)
-
     @Query("SELECT * FROM inventory")
     suspend fun getAllItems(): List<InventoryItem>
 }
 
-@Database(entities = [InventoryItem::class, Bill::class, BillItem::class], version = 1)
+@Database(entities = [InventoryItem::class], version = 2)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun inventoryDao(): InventoryDao
 

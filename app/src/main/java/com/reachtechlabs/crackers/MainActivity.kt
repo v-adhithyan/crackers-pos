@@ -26,7 +26,6 @@ import java.io.IOException
 class MainActivity : AppCompatActivity() {
     private lateinit var db: AppDatabase
     private lateinit var inventoryDao: InventoryDao
-    private val billItems = mutableListOf<BillItem>()
     //private lateinit var mainText: TextView
 
 
