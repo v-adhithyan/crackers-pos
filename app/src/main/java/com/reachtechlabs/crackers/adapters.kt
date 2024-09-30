@@ -9,7 +9,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class InventoryAdapter(private val items: List<InventoryItem>) :
+class InventoryAdapter(private val items: List<InventoryItem>, private val onItemLongClick: (InventoryItem) -> Unit ) :
     RecyclerView.Adapter<InventoryAdapter.InventoryViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): InventoryViewHolder {
@@ -25,13 +25,17 @@ class InventoryAdapter(private val items: List<InventoryItem>) :
 
     override fun getItemCount(): Int = items.size
 
-    class InventoryViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    inner class InventoryViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val nameView: TextView = view.findViewById(R.id.itemName)
         private val priceView: TextView = view.findViewById(R.id.itemPrice)
 
         fun bind(item: InventoryItem) {
             nameView.text = item.name
             "Price: ₹${item.sellingPrice}".also { priceView.text = it }
+            itemView.setOnLongClickListener {
+                onItemLongClick(item)
+                true
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.reachtechlabs.crackers
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -35,6 +36,11 @@ class InventoryActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        fetchInventoryItems()
+    }
+
     private fun fetchInventoryItems() {
         val db = AppDatabase.getDatabase(this)
 
@@ -43,7 +49,11 @@ class InventoryActivity : AppCompatActivity() {
 
             // Update UI on main thread
             withContext(Dispatchers.Main) {
-                inventoryAdapter = InventoryAdapter(items)
+                inventoryAdapter = InventoryAdapter(items) { item ->
+                    val intent = Intent(this@InventoryActivity, EditItemActivity::class.java)
+                    intent.putExtra("item_id", item.id)
+                    startActivity(intent)
+                }
                 recyclerView.adapter = inventoryAdapter
             }
         }

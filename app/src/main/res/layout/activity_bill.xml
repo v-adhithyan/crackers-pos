@@ -12,6 +12,7 @@
     <EditText
         android:id="@+id/itemIdInput"
         android:layout_width="0dp"
+        android:inputType="number"
         android:layout_height="wrap_content"
         android:hint="Enter Item ID"
         app:layout_constraintTop_toTopOf="parent"

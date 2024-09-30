@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Update
 
 @Entity(tableName = "inventory")
 data class InventoryItem(
@@ -37,6 +38,9 @@ interface InventoryDao {
 
     @Query("SELECT * FROM inventory")
     suspend fun getAllItems(): List<InventoryItem>
+
+    @Update
+    suspend fun updateItem(item: InventoryItem)
 }
 
 @Dao
