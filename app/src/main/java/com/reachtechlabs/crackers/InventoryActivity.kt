@@ -1,8 +1,10 @@
 package com.reachtechlabs.crackers
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
+import android.widget.EditText
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
@@ -52,6 +54,11 @@ class InventoryActivity : AppCompatActivity() {
         val searchItem = menu?.findItem(R.id.action_search)
         val searchView = searchItem?.actionView as SearchView
 
+        val searchEditText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
+        searchEditText.hint = "Search item by name/id"
+        searchEditText.setTextColor(Color.WHITE)
+        searchEditText.setHintTextColor(Color.LTGRAY)
+
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextChange(newText: String?): Boolean {
                 filterInventory(newText)
@@ -62,6 +69,17 @@ class InventoryActivity : AppCompatActivity() {
                 return false
             }
         })
+
+        searchView.setOnQueryTextFocusChangeListener { _, hasFocus ->
+            val toolbar =findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolBar)
+            if (hasFocus) {
+                // Change back icon to white when SearchView is focused
+                toolbar.navigationIcon?.setTint(Color.WHITE)
+            } else {
+                // Optionally reset the icon to a different color when not focused
+                toolbar.navigationIcon?.setTint(Color.WHITE)
+            }
+        }
         return true
     }
 
