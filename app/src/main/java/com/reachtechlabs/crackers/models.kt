@@ -60,6 +60,9 @@ interface BillDao {
 
     @Query("SELECT * FROM bills ORDER BY id DESC LIMIT 1")
     suspend fun getLastInsertedBill(): Bill?
+
+    @Query("SELECT * FROM bills WHERE id = :id")
+    suspend fun getBillById(id: Int): Bill?
 }
 
 @Database(entities = [InventoryItem::class, Bill::class], version = 1)

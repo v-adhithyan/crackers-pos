@@ -20,6 +20,7 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -340,8 +341,61 @@ class BillActivity : AppCompatActivity() {
     }
 
     private fun viewBill() {
+        // Create an AlertDialog Builder
+        val builder = AlertDialog.Builder(this)
+        builder.setTitle("View Bill")
 
+        // Inflate the custom layout for the dialog
+        val dialogView = layoutInflater.inflate(R.layout.dialog_view_bill, null)
+        builder.setView(dialogView)
+
+        // Initialize dialog UI elements
+        val billIdInput = dialogView.findViewById<EditText>(R.id.billIdInput)
+        val billDetailsTextView = dialogView.findViewById<TextView>(R.id.billDetailsTextView)
+
+        // Set the positive button
+        builder.setPositiveButton("View") { dialog, _ ->
+            // This callback will not be used for dismissing the dialog
+        }
+        builder.setNegativeButton("Cancel") { dialog, _ -> dialog.dismiss() }
+        // Create the dialog
+        val dialog = builder.create()
+        dialog.setOnShowListener {
+            val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            positiveButton.setOnClickListener {
+                val billId = billIdInput.text.toString().trim()
+                if (billId.isNotEmpty()) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        val db = AppDatabase.getDatabase(this@BillActivity)
+                        val bill = db.billDao().getBillById(billId.toInt()) // Fetch the bill from the database
+
+                        withContext(Dispatchers.Main) {
+                            if (bill != null) {
+                                // Format the bill details to display
+                                val billDate = getReadableDateTime(bill.date)
+                                val billDetails = "Bill ID: ${bill.id}\n" +
+                                        "Items:\n${bill.items}\n" +
+                                        "Total Amount: ₹${bill.totalAmount}\n" +
+                                        "Date: $billDate"
+
+                                billDetailsTextView.text = billDetails
+                                billDetailsTextView.visibility = View.VISIBLE // Make TextView visible
+                            } else {
+                                billDetailsTextView.text = "Bill not found."
+                                billDetailsTextView.visibility = View.VISIBLE // Make TextView visible
+                            }
+                        }
+                    }
+                } else {
+                    Toast.makeText(this, "Please enter a valid Bill ID.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        // Show the dialog
+        dialog.show()
     }
+
+
 
     private fun reprintBill() {
 
