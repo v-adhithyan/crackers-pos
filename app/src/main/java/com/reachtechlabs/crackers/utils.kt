@@ -17,7 +17,7 @@ suspend fun importCsvFromAssets(context: Context, inventoryDao: InventoryDao) {
                 lines.forEach { line ->
                     val tokens = line.split(",")
                     if (tokens.size == 4) {
-                        println("tokens " +
+                        println("import csv: tokens " +
                                  tokens);
                         val inventoryItem = InventoryItem(
                             id = tokens[0].toInt(),
@@ -37,3 +37,27 @@ suspend fun importCsvFromAssets(context: Context, inventoryDao: InventoryDao) {
     }
 }
 
+suspend fun importNewItemsFromCsv(context: Context, inventoryDao: InventoryDao) {
+    val inputStream = context.assets.open("inventory.csv")
+    inputStream.bufferedReader().useLines { lines ->
+        lines.forEach { line ->
+            val tokens = line.split(",")
+            if (tokens.size == 4) {
+                println("new items: tokens " +
+                        tokens);
+                val itemId = tokens[0].toInt()
+                val existingItem = inventoryDao.getItemById(itemId)
+                if(existingItem == null) {
+                    val inventoryItem = InventoryItem(
+                        id = tokens[0].toInt(),
+                        name = tokens[1],
+                        mrp = tokens[2].toDouble(),
+                        sellingPrice = tokens[3].toDouble()
+                    );
+                    // Insert the inventory item into the database
+                    inventoryDao.insert(inventoryItem)
+                }
+            }
+        }
+    }
+}

@@ -30,7 +30,7 @@ data class Bill(
 
 @Dao
 interface InventoryDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(item: InventoryItem)
 
     @Query("SELECT * FROM inventory WHERE id = :id")
@@ -38,6 +38,9 @@ interface InventoryDao {
 
     @Query("SELECT * FROM inventory")
     suspend fun getAllItems(): List<InventoryItem>
+
+    @Query("SELECT COUNT(*) FROM inventory")
+    suspend fun getItemCount(): Int
 
     @Update
     suspend fun updateItem(item: InventoryItem)

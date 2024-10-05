@@ -60,8 +60,39 @@ class MainActivity : AppCompatActivity() {
         db = AppDatabase.getDatabase(this)
         inventoryDao = db.inventoryDao()
         lifecycleScope.launch {
-            importCsvFromAssets(this@MainActivity, inventoryDao)
-            Toast.makeText(this@MainActivity, "Inventory imported successfully..", Toast.LENGTH_LONG).show()
+            val csvHash = generateCsvHash()
+            val storedHash = getStoredCsvHash()
+            if (csvHash != storedHash) {
+                importNewItemsFromCsv(this@MainActivity, inventoryDao)
+                saveCsvHash(csvHash)
+                Toast.makeText(
+                    this@MainActivity,
+                    "Inventory imported successfully..",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                Toast.makeText(this@MainActivity, "Inventory already imported..", Toast.LENGTH_LONG)
+                    .show()
+            }
         }
     }
+
+    private fun getStoredCsvHash(): String {
+        val sharedPreferences = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        return sharedPreferences.getString("csv_hash", "") ?: ""
+    }
+
+    private fun saveCsvHash(hash: String) {
+        val sharedPreferences = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val editor = sharedPreferences.edit()
+        editor.putString("csv_hash", hash)
+        editor.apply()
+    }
+
+    private fun generateCsvHash(): String {
+        val inputStream = assets.open("inventory.csv")
+        val csvData = inputStream.bufferedReader().use { it.readText() }
+        return csvData.hashCode().toString()
+    }
+
 }
