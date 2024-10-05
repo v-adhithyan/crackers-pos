@@ -9,7 +9,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class InventoryAdapter(private val items: List<InventoryItem>, private val onItemLongClick: (InventoryItem) -> Unit ) :
+class InventoryAdapter(private var items: List<InventoryItem>, private val onItemLongClick: (InventoryItem) -> Unit ) :
     RecyclerView.Adapter<InventoryAdapter.InventoryViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): InventoryViewHolder {
@@ -37,6 +37,11 @@ class InventoryAdapter(private val items: List<InventoryItem>, private val onIte
                 true
             }
         }
+    }
+
+    fun updateList(newList: List<InventoryItem>) {
+        items = newList
+        notifyDataSetChanged()
     }
 }
 
