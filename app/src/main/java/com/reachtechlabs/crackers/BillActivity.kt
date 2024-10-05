@@ -12,6 +12,8 @@ import android.print.PrintManager
 import android.print.pdf.PrintedPdfDocument
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -27,6 +29,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.FileOutputStream
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class BillActivity : AppCompatActivity() {
 
@@ -46,6 +51,10 @@ class BillActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_bill)
+
+        setSupportActionBar(findViewById(R.id.billToolbar))
+        supportActionBar?.title = "Crackers"
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
@@ -74,6 +83,7 @@ class BillActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 updateTotalPrice()
             }
+
             override fun afterTextChanged(s: Editable?) {}
         })
 
@@ -83,12 +93,39 @@ class BillActivity : AppCompatActivity() {
 
         printBillButton.setOnClickListener {
             // Handle print action here
-            if(billDetails.toString().isNotEmpty()) {
+            if (billDetails.toString().isNotEmpty()) {
                 Toast.makeText(this@BillActivity, "Printing bill ..", Toast.LENGTH_LONG).show()
                 printReceipt()
             } else {
-                Toast.makeText(this@BillActivity, "No items added to bill..", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@BillActivity, "No items added to bill..", Toast.LENGTH_LONG)
+                    .show()
             }
+        }
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        menuInflater.inflate(R.menu.menu_bill, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.view_bill -> {
+                viewBill()
+                true
+            }
+
+            R.id.reprint_bill -> {
+                reprintBill()
+                true
+            }
+
+            R.id.discount_bill -> {
+                discountBill()
+                true
+            }
+
+            else -> super.onOptionsItemSelected(item)
         }
     }
 
@@ -117,7 +154,8 @@ class BillActivity : AppCompatActivity() {
         currentItem?.let {
             val quantity = quantityInput.text.toString().toIntOrNull() ?: 0
             val totalPrice = quantity * it.sellingPrice
-            itemDetailsTextView.text = "Item: ${it.name}, Price: ₹${it.sellingPrice}, Total: ₹$totalPrice"
+            itemDetailsTextView.text =
+                "Item: ${it.name}, Price: ₹${it.sellingPrice}, Total: ₹$totalPrice"
         }
     }
 
@@ -145,8 +183,10 @@ class BillActivity : AppCompatActivity() {
     }
 
     private fun printReceipt() {
-        // Get the PrintManager
         saveBillToDatabase()
+    }
+
+    private fun print(bill: Bill) {
         val printManager = this.getSystemService(PRINT_SERVICE) as PrintManager
 
         // Create a custom PrintDocumentAdapter
@@ -189,14 +229,26 @@ class BillActivity : AppCompatActivity() {
                     var yPos = 50
 
                     // Draw header
-                    canvas.drawText("Arulmigu Masaniamman Agenies", xPos.toFloat(), yPos.toFloat(), paint)
+                    canvas.drawText(
+                        "Arulmigu Masaniamman Agenies",
+                        xPos.toFloat(),
+                        yPos.toFloat(),
+                        paint
+                    )
                     yPos += 40
-//                    canvas.drawText("Address Line 1", xPos.toFloat(), yPos.toFloat(), paint)
-//                    yPos += 30
-//                    canvas.drawText("Address Line 2", xPos.toFloat(), yPos.toFloat(), paint)
-//                    yPos += 30
-                    canvas.drawText("-------------------------------", xPos.toFloat(), yPos.toFloat(), paint)
+                    canvas.drawText(
+                        "-------------------------------",
+                        xPos.toFloat(),
+                        yPos.toFloat(),
+                        paint
+                    )
                     yPos += 40
+                    // Draw bill ID
+                    val billId = bill?.id
+                    val billDate = getReadableDateTime(bill?.date!!)
+                    canvas.drawText("Bill no: $billId ($billDate)", xPos.toFloat(), yPos.toFloat(), paint)
+                    yPos += 40
+
 
                     // Draw bill items
                     val billLines = billDetails.toString().split("\n")
@@ -208,15 +260,35 @@ class BillActivity : AppCompatActivity() {
                     }
 
                     // Draw total amount
-                    canvas.drawText("-------------------------------", xPos.toFloat(), yPos.toFloat(), paint)
+                    canvas.drawText(
+                        "-------------------------------",
+                        xPos.toFloat(),
+                        yPos.toFloat(),
+                        paint
+                    )
                     yPos += 30
-                    canvas.drawText("Total: ₹$totalBillValue", xPos.toFloat(), yPos.toFloat(), paint)
+                    canvas.drawText(
+                        "Total: ₹$totalBillValue",
+                        xPos.toFloat(),
+                        yPos.toFloat(),
+                        paint
+                    )
                     yPos += 40
 
                     // Draw footer
-                    canvas.drawText("-------------------------------", xPos.toFloat(), yPos.toFloat(), paint)
+                    canvas.drawText(
+                        "-------------------------------",
+                        xPos.toFloat(),
+                        yPos.toFloat(),
+                        paint
+                    )
                     yPos += 30
-                    canvas.drawText("Thank you for shopping!", xPos.toFloat(), yPos.toFloat(), paint)
+                    canvas.drawText(
+                        "Thank you for shopping!",
+                        xPos.toFloat(),
+                        yPos.toFloat(),
+                        paint
+                    )
 
                     // Finish the page
                     pdfDocument!!.finishPage(page)
@@ -240,6 +312,7 @@ class BillActivity : AppCompatActivity() {
 
             override fun onFinish() {
                 super.onFinish()
+                resetBill()
             }
         }
 
@@ -253,11 +326,51 @@ class BillActivity : AppCompatActivity() {
             totalAmount = totalBillValue,
             date = System.currentTimeMillis()
         )
-
         // Save the bill to the database
         CoroutineScope(Dispatchers.IO).launch {
             val db = AppDatabase.getDatabase(this@BillActivity)
             db.billDao().insertBill(bill)
+            val lastBill = db.billDao().getLastInsertedBill()
+            withContext(Dispatchers.Main) {
+                lastBill?.let {
+                    print(it)
+                }
+            }
         }
+    }
+
+    private fun viewBill() {
+
+    }
+
+    private fun reprintBill() {
+
+    }
+
+    private fun discountBill() {
+
+    }
+
+    private fun getReadableDateTime(millis: Long): String {
+        val formatter = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
+        return formatter.format(Date(millis))
+    }
+
+    private fun resetBill() {
+        itemIdInput.text.clear()
+        quantityInput.text.clear()
+
+        itemDetailsTextView.text = ""
+        billItemsTextView.text = ""
+        billItemsTextView.visibility = View.GONE
+        itemDetailsTextView.visibility = View.GONE
+        quantityInput.visibility = View.GONE
+        addItemButton.visibility = View.GONE
+
+        billDetails = StringBuilder()
+        totalBillValue = 0.0
+        itemCount = 0
+
+        itemIdInput.isEnabled = true
     }
 }

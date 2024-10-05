@@ -8,6 +8,18 @@
     android:layout_height="match_parent"
     tools:context=".BillActivity">
 
+    <!-- Toolbar at the top -->
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/billToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="?attr/colorPrimary"
+        android:elevation="4dp"
+        app:titleTextColor="@android:color/white"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <!-- Item ID Input -->
     <EditText
         android:id="@+id/itemIdInput"
@@ -15,7 +27,7 @@
         android:inputType="number"
         android:layout_height="wrap_content"
         android:hint="Enter Item ID"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/billToolbar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/searchButton"
          />
