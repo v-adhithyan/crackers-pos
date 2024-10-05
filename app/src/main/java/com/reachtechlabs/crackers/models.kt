@@ -3,6 +3,7 @@ package com.reachtechlabs.crackers
 import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.Delete
 import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -44,6 +45,9 @@ interface InventoryDao {
 
     @Update
     suspend fun updateItem(item: InventoryItem)
+
+    @Delete
+    suspend fun deleteItem(item: InventoryItem)
 }
 
 @Dao

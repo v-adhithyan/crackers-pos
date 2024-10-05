@@ -23,7 +23,7 @@
 
 **Item**
 
-- add item to inventory
+- add item to inventory [✅]
 - delete item from inventory
 - audit log saving to a internal csv
 - uninstall the app / prevent app uninstall / save the audit log to external memory when uninstalled

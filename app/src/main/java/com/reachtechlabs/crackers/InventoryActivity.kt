@@ -1,15 +1,21 @@
 package com.reachtechlabs.crackers
 
+import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
+import android.view.MenuItem
 import android.widget.EditText
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +42,7 @@ class InventoryActivity : AppCompatActivity() {
 
         // Fetch and display inventory items
         fetchInventoryItems()
+        enableSwipeToDeleteItem()
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -54,7 +61,8 @@ class InventoryActivity : AppCompatActivity() {
         val searchItem = menu?.findItem(R.id.action_search)
         val searchView = searchItem?.actionView as SearchView
 
-        val searchEditText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
+        val searchEditText =
+            searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
         searchEditText.hint = "Search item by name/id"
         searchEditText.setTextColor(Color.WHITE)
         searchEditText.setHintTextColor(Color.LTGRAY)
@@ -71,7 +79,7 @@ class InventoryActivity : AppCompatActivity() {
         })
 
         searchView.setOnQueryTextFocusChangeListener { _, hasFocus ->
-            val toolbar =findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolBar)
+            val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolBar)
             if (hasFocus) {
                 // Change back icon to white when SearchView is focused
                 toolbar.navigationIcon?.setTint(Color.WHITE)
@@ -81,6 +89,17 @@ class InventoryActivity : AppCompatActivity() {
             }
         }
         return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.action_add -> {
+                showItemAddDialog()
+                true
+            }
+
+            else -> super.onOptionsItemSelected(item)
+        }
     }
 
     private fun fetchInventoryItems() {
@@ -109,5 +128,85 @@ class InventoryActivity : AppCompatActivity() {
             inventoryList
         }
         inventoryAdapter.updateList(filteredList)
+    }
+
+    private fun showItemAddDialog() {
+        val dialogBuilder = AlertDialog.Builder(this)
+        val dialogView = layoutInflater.inflate(R.layout.dialog_add_item, null)
+        dialogBuilder.setView(dialogView)
+
+        val itemIdEditText = dialogView.findViewById<EditText>(R.id.itemIdEditText)
+        val itemNameEditText = dialogView.findViewById<EditText>(R.id.itemNameEditText)
+        val itemMrpEditText = dialogView.findViewById<EditText>(R.id.itemMrpEditText)
+        val itemSellingPriceEditText =
+            dialogView.findViewById<EditText>(R.id.itemSellingPriceEditText)
+
+        dialogBuilder.setTitle("Add New Item")
+        dialogBuilder.setPositiveButton("Save") { _: DialogInterface, _: Int ->
+            val itemId = itemIdEditText.text.toString()
+            val itemName = itemNameEditText.text.toString()
+            val mrp = itemMrpEditText.text.toString()
+            val sellingPrice = itemSellingPriceEditText.text.toString()
+
+            if(itemId.isNotEmpty() && itemName.isNotEmpty() && mrp.isNotEmpty() && sellingPrice.isNotEmpty()) {
+                addItemToInventory(itemId, itemName, mrp, sellingPrice)
+            } else {
+                Toast.makeText(this, "Please fill all the details", Toast.LENGTH_LONG).show()
+            }
+        }
+        dialogBuilder.setNegativeButton("Cancel", null)
+
+        val alertDialog = dialogBuilder.create()
+        alertDialog.show()
+    }
+
+    private fun addItemToInventory(itemId: String, itemName: String, mrp: String, sellingPrice: String) {
+        val db = AppDatabase.getDatabase(this)
+        lifecycleScope.launch {
+            val newItem = InventoryItem(itemId.toInt(), itemName, mrp.toDouble(), sellingPrice.toDouble())
+            val inventoryDao = db.inventoryDao()
+            inventoryDao.insert(newItem)
+            Toast.makeText(this@InventoryActivity, "Item added successfully..", Toast.LENGTH_LONG).show()
+            fetchInventoryItems()
+        }
+    }
+
+    private fun enableSwipeToDeleteItem() {
+        val db = AppDatabase.getDatabase(this)
+        val itemTouchHelper = ItemTouchHelper(object: ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean {
+                return false // drag and drop not needed
+            }
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                val position = viewHolder.adapterPosition
+                val item = inventoryAdapter.getItem(position)
+
+                val builder = AlertDialog.Builder(this@InventoryActivity)
+                builder.setTitle("Delete Item ?")
+                builder.setMessage("Are you sure you want to delete ${item.name}?")
+
+                builder.setPositiveButton("Yes") { dialog, _ ->
+                    lifecycleScope.launch {
+                        db.inventoryDao().deleteItem(item)
+                        inventoryAdapter.removeItem(position)
+                        Toast.makeText(this@InventoryActivity, "Item deleted ..", Toast.LENGTH_LONG).show()
+                    }
+                    dialog.dismiss()
+                }
+
+                builder.setNegativeButton("No") { dialog, _ ->
+                    inventoryAdapter.notifyItemChanged(position)
+                    dialog.dismiss()
+                }
+
+                builder.create().show()
+            }
+        })
+        itemTouchHelper.attachToRecyclerView(recyclerView)
     }
 }

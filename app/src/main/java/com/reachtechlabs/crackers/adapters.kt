@@ -43,6 +43,15 @@ class InventoryAdapter(private var items: List<InventoryItem>, private val onIte
         items = newList
         notifyDataSetChanged()
     }
+
+    fun getItem(position: Int): InventoryItem {
+        return items[position]
+    }
+
+    fun removeItem(position: Int) {
+        items = items.filterIndexed { index, _ -> index != position  }
+        notifyItemRemoved(position)
+    }
 }
 
 class BillAdapter(private val bills: List<Bill>) : RecyclerView.Adapter<BillAdapter.BillViewHolder>() {
