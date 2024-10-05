@@ -26,7 +26,8 @@ data class Bill(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val items: String,
     val totalAmount: Double,
-    val date: Long // Store the date in milliseconds
+    val date: Long, // Store the date in milliseconds
+    val discount: Double = 0.0
 )
 
 @Dao
@@ -63,6 +64,9 @@ interface BillDao {
 
     @Query("SELECT * FROM bills WHERE id = :id")
     suspend fun getBillById(id: Int): Bill?
+
+    @Update
+    suspend fun updateBill(bill: Bill)
 }
 
 @Database(entities = [InventoryItem::class, Bill::class], version = 1)

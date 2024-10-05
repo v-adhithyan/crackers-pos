@@ -11,12 +11,14 @@ import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.print.pdf.PrintedPdfDocument
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -276,6 +278,16 @@ class BillActivity : AppCompatActivity() {
                     )
                     yPos += 40
 
+                    if(bill.discount > 0) {
+                        canvas.drawText(
+                            "Original Total: ₹${bill.totalAmount + bill.discount}, Discount ₹${bill.discount} ",
+                            xPos.toFloat(),
+                            yPos.toFloat(),
+                            paint
+                        )
+                        yPos += 40
+                    }
+
                     // Draw footer
                     canvas.drawText(
                         "-------------------------------",
@@ -433,8 +445,87 @@ class BillActivity : AppCompatActivity() {
     }
 
     private fun discountBill() {
+        // Create an AlertDialog to get the Bill ID
+        val builder = AlertDialog.Builder(this)
+        builder.setTitle("Enter Bill ID")
 
+        // Create an EditText for the user to input the Bill ID
+        val input = EditText(this)
+        input.inputType = InputType.TYPE_CLASS_NUMBER
+        builder.setView(input)
+
+        builder.setPositiveButton("OK") { dialog, _ ->
+            val billId = input.text.toString().toIntOrNull()
+            if (billId != null) {
+                // Fetch the bill by ID
+                fetchBillAndShowDiscountDialog(billId)
+            } else {
+                Toast.makeText(this, "Please enter a valid Bill ID.", Toast.LENGTH_SHORT).show()
+            }
+            dialog.dismiss()
+        }
+
+        builder.setNegativeButton("Cancel") { dialog, _ -> dialog.cancel() }
+        builder.show()
     }
+
+    private fun fetchBillAndShowDiscountDialog(billId: Int) {
+        CoroutineScope(Dispatchers.IO).launch {
+            val db = AppDatabase.getDatabase(this@BillActivity)
+            val bill = db.billDao().getBillById(billId)
+
+            withContext(Dispatchers.Main) {
+                if (bill != null) {
+                    // Show discount input dialog
+                    showDiscountInputDialog(bill)
+                } else {
+                    Toast.makeText(this@BillActivity, "Bill not found.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun showDiscountInputDialog(bill: Bill) {
+        val builder = AlertDialog.Builder(this)
+        builder.setTitle("Enter Discount")
+
+        // Create an EditText for the discount input
+        val layout = LinearLayout(this)
+
+        val info = TextView(this)
+        info.text = "Total amount:  ₹ ${bill.totalAmount}"
+        layout.addView(info, 0)
+
+        val discountInput = EditText(this)
+        discountInput.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        discountInput.hint = "Enter discount amount:"
+        layout.addView(discountInput, 1)
+
+        builder.setView(layout)
+
+        builder.setPositiveButton("OK") { dialog, _ ->
+            val discount = discountInput.text.toString().toDoubleOrNull() ?: 0.0
+            updateBillWithDiscount(bill, discount)
+            dialog.dismiss()
+        }
+
+        builder.setNegativeButton("Cancel") { dialog, _ -> dialog.cancel() }
+        builder.show()
+    }
+
+    private fun updateBillWithDiscount(bill: Bill, discount: Double) {
+        val updatedBill = bill.copy(discount = discount, totalAmount = bill.totalAmount - discount)
+
+        CoroutineScope(Dispatchers.IO).launch {
+            val db = AppDatabase.getDatabase(this@BillActivity)
+            db.billDao().updateBill(updatedBill) // You need to implement this method in your DAO
+
+            withContext(Dispatchers.Main) {
+                Toast.makeText(this@BillActivity, "Discount applied successfully.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
 
     private fun getReadableDateTime(millis: Long): String {
         val formatter = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())

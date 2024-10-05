@@ -14,7 +14,7 @@
 - reprint a bill [✅]
 - view a bill [✅]
 - delete a bill
-- edit a bill amount (discount)
+- edit a bill amount (discount) [✅]
 
 **Security**
 
