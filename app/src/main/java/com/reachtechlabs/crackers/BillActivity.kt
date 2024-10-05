@@ -252,7 +252,7 @@ class BillActivity : AppCompatActivity() {
 
 
                     // Draw bill items
-                    val billLines = billDetails.toString().split("\n")
+                    val billLines = bill?.items.toString().split("\n")
                     billLines.forEach { line ->
                         if (line.isNotBlank()) {
                             canvas.drawText(line, xPos.toFloat(), yPos.toFloat(), paint)
@@ -269,7 +269,7 @@ class BillActivity : AppCompatActivity() {
                     )
                     yPos += 30
                     canvas.drawText(
-                        "Total: ₹$totalBillValue",
+                        "Total: ₹${bill.totalAmount}",
                         xPos.toFloat(),
                         yPos.toFloat(),
                         paint
@@ -398,7 +398,38 @@ class BillActivity : AppCompatActivity() {
 
 
     private fun reprintBill() {
+        // Create an AlertDialog Builder
+        val builder = AlertDialog.Builder(this)
+        builder.setTitle("Reprint Bill")
 
+        // Inflate the custom layout for the dialog
+        val dialogView = layoutInflater.inflate(R.layout.dialog_reprint_bill, null)
+        builder.setView(dialogView)
+
+        // Initialize dialog UI elements
+        val billIdInput = dialogView.findViewById<EditText>(R.id.reprintBillIdInput)
+
+        // Set the positive button
+        builder.setPositiveButton("Print") { dialog, _ ->
+            val billId = billIdInput.text.toString().trim()
+            if (billId.isNotEmpty()) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    val db = AppDatabase.getDatabase(this@BillActivity)
+                    val bill =
+                        db.billDao().getBillById(billId.toInt()) // Fetch the bill from the database
+
+                    withContext(Dispatchers.Main) {
+                        if(bill != null) {
+                            print(bill)
+                        } else {
+                            Toast.makeText(this@BillActivity, "Bill not found ..", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        builder.setNegativeButton("Cancel") { dialog, _ -> dialog.dismiss() }
+        builder.show()
     }
 
     private fun discountBill() {
