@@ -94,5 +94,4 @@ class MainActivity : AppCompatActivity() {
         val csvData = inputStream.bufferedReader().use { it.readText() }
         return csvData.hashCode().toString()
     }
-
 }
