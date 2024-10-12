@@ -2,11 +2,9 @@ package com.reachtechlabs.crackers
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.MenuItem
 import android.widget.Button
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -28,9 +26,7 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
-
         initDb()
-
         // Find the button by ID
         val billButton = findViewById<Button>(R.id.billButton)
 
@@ -46,15 +42,12 @@ class MainActivity : AppCompatActivity() {
 
         // Set an OnClickListener to the button
         inventoryButton.setOnClickListener {
-            // Open BillActivity
-            val intent = Intent(this, InventoryActivity::class.java)
-            startActivity(intent)
+            showTOTPDialog(ProtectedActivity.INVENTORY)
         }
 
         val dashboardButton = findViewById<Button>(R.id.dashboardButton)
         dashboardButton.setOnClickListener {
-            val intent = Intent(this, DashboardActivity::class.java)
-            startActivity(intent)
+            showTOTPDialog(ProtectedActivity.DASHBOARD)
         }
     }
 

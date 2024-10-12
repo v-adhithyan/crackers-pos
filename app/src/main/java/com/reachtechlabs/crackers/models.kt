@@ -69,7 +69,7 @@ interface BillDao {
     suspend fun updateBill(bill: Bill)
 }
 
-@Database(entities = [InventoryItem::class, Bill::class], version = 1)
+@Database(entities = [InventoryItem::class, Bill::class], version = 1, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun inventoryDao(): InventoryDao
     abstract fun billDao(): BillDao

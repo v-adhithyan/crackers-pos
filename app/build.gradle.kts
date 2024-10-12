@@ -37,6 +37,19 @@ android {
     buildFeatures {
         viewBinding = true
     }
+    packaging {
+        dex {
+            useLegacyPackaging = false
+        }
+        resources {
+            excludes.add("META-INF/DEPENDENCIES")
+            excludes.add("META-INF/DEPENDENCIES.txt")
+            excludes.add("META-INF/LICENSE")
+            excludes.add("META-INF/LICENSE.txt")
+            excludes.add("META-INF/NOTICE")
+            excludes.add("META-INF/NOTICE.txt")
+        }
+    }
 }
 
 dependencies {
@@ -52,6 +65,8 @@ dependencies {
     implementation(libs.androidx.navigation.fragment.ktx)
     implementation(libs.androidx.navigation.ui.ktx)
     implementation(libs.androidx.navigation.runtime.ktx) // Adjust version as needed
+    implementation(libs.kotlin.onetimepassword)
+    implementation(libs.firebase.crashlytics.buildtools)
     //noinspection KaptUsageInsteadOfKsp
     kapt(libs.androidx.room.compiler)
     testImplementation(libs.junit)
