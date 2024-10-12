@@ -1,6 +1,7 @@
 package com.reachtechlabs.crackers
 
 import android.content.Context
+import android.content.SharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
@@ -59,5 +60,24 @@ suspend fun importNewItemsFromCsv(context: Context, inventoryDao: InventoryDao) 
                 }
             }
         }
+    }
+}
+
+class PreferenceManager(private val context: Context) {
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+
+    fun setDeviceName(deviceName: String) {
+        val editor = prefs.edit()
+        editor.putString("device_name", deviceName)
+        editor.apply()
+    }
+
+    fun getDeviceName(): String? {
+        return prefs.getString("device_name", null)
+    }
+
+    fun isDeviceNameSet(): Boolean {
+        return prefs.contains("device_name")
     }
 }

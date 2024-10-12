@@ -18,7 +18,7 @@
 
 **Security**
 
-- totp style passport protection for inventory & dashboard
+- totp style passport protection for inventory & dashboard [✅]
 - tamp bl
 
 **Item**
@@ -28,6 +28,6 @@
 
 **Audit Log**
 
-- add device name/unique id for each device
+- add device name/unique id for each device [✅]
 - audit log saving to a internal csv
 - uninstall the app / prevent app uninstall / save the audit log to external memory when uninstalled

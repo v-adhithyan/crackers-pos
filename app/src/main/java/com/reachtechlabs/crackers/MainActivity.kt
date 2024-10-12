@@ -1,10 +1,15 @@
 package com.reachtechlabs.crackers
 
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Bundle
+import android.view.Menu
+import android.view.MenuItem
 import android.widget.Button
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -15,12 +20,13 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private lateinit var db: AppDatabase
     private lateinit var inventoryDao: InventoryDao
-
+    private lateinit var preferenceManager: PreferenceManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
+        setSupportActionBar(findViewById(R.id.mainToolBar))
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
@@ -49,6 +55,7 @@ class MainActivity : AppCompatActivity() {
         dashboardButton.setOnClickListener {
             showTOTPDialog(ProtectedActivity.DASHBOARD)
         }
+        preferenceManager = PreferenceManager(this)
     }
 
     private fun initDb() {
@@ -88,5 +95,46 @@ class MainActivity : AppCompatActivity() {
         val inputStream = assets.open("inventory.csv")
         val csvData = inputStream.bufferedReader().use { it.readText() }
         return csvData.hashCode().toString()
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        menuInflater.inflate(R.menu.menu_main, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.action_set_device_name -> {
+                showDeviceNameInputDialog()
+                true
+            }
+
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    private fun showDeviceNameInputDialog() {
+        if (preferenceManager.isDeviceNameSet()) {
+            Toast.makeText(this, "Device name: ${preferenceManager.getDeviceName()}", Toast.LENGTH_LONG).show()
+        } else {
+            val editText = EditText(this)
+            editText.hint = "Enter Device Name"
+
+            AlertDialog.Builder(this)
+                .setTitle("Set Device Name")
+                .setView(editText)
+                .setPositiveButton("Save") { _, _ ->
+                    val deviceName = editText.text.toString()
+                    if (deviceName.isNotEmpty()) {
+                        preferenceManager.setDeviceName(deviceName)
+                        Toast.makeText(this, "Device name saved ..", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "Device name cannot be empty ..", Toast.LENGTH_LONG)
+                            .show()
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
     }
 }
