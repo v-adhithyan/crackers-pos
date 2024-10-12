@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
             showTOTPDialog(ProtectedActivity.DASHBOARD)
         }
         preferenceManager = PreferenceManager(this)
+        AuditLogger.log(this, this.localClassName, "Main activity loaded ..")
     }
 
     private fun initDb() {
@@ -73,7 +74,7 @@ class MainActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG
                 ).show()
             } else {
-                Toast.makeText(this@MainActivity, "Inventory already imported..", Toast.LENGTH_LONG)
+                Toast.makeText(this@MainActivity, "Hello..", Toast.LENGTH_LONG)
                     .show()
             }
         }
@@ -115,8 +116,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun showDeviceNameInputDialog() {
         if (preferenceManager.isDeviceNameSet()) {
+            AuditLogger.log(this, "Main activity", "view device name")
             Toast.makeText(this, "Device name: ${preferenceManager.getDeviceName()}", Toast.LENGTH_LONG).show()
         } else {
+            AuditLogger.log(this, "Main activity", "set device name")
             val editText = EditText(this)
             editText.hint = "Enter Device Name"
 

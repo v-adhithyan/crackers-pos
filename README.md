@@ -29,5 +29,5 @@
 **Audit Log**
 
 - add device name/unique id for each device [✅]
-- audit log saving to a internal csv
+- audit log saving to a internal csv [✅]
 - uninstall the app / prevent app uninstall / save the audit log to external memory when uninstalled

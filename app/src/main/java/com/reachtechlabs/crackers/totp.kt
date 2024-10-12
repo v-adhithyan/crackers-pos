@@ -6,12 +6,10 @@ import android.content.Intent
 import android.text.InputType
 import android.widget.EditText
 import android.widget.Toast
-import com.google.firebase.crashlytics.buildtools.reloc.org.apache.commons.codec.binary.Base32
 import dev.turingcomplete.kotlinonetimepassword.GoogleAuthenticator
 import dev.turingcomplete.kotlinonetimepassword.HmacAlgorithm
 import dev.turingcomplete.kotlinonetimepassword.TimeBasedOneTimePasswordConfig
 import dev.turingcomplete.kotlinonetimepassword.TimeBasedOneTimePasswordGenerator
-import java.time.Instant
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
@@ -27,14 +25,14 @@ object TOTPManager {
     private val totp = TimeBasedOneTimePasswordGenerator(SECRET_KEY.toByteArray(), config)
 
     fun isValidTOTP(code: String): Boolean {
-        return totp.isValid(code, Instant.now())
+        return totp.isValid(code)
     }
 
     fun googleAuthCode() {
-        val secret = SECRET_KEY.toByteArray()
-        val base32EncodedSecret = Base32().encodeToString(secret)
-        val googleAuthenticator = GoogleAuthenticator(secret)
-        val code = googleAuthenticator.generate()
+//        val secret = SECRET_KEY.toByteArray()
+//        val base32EncodedSecret = Base32().encodeToString(secret)
+//        val googleAuthenticator = GoogleAuthenticator(secret)
+//        val code = googleAuthenticator.generate()
     }
 }
 
@@ -52,18 +50,23 @@ fun Context.showTOTPDialog(activity: ProtectedActivity) {
     input.inputType = InputType.TYPE_CLASS_NUMBER
     dialog.setView(input)
 
+    AuditLogger.log(this, "Main activity TOTP", "show totp dialog")
     dialog.setPositiveButton("Verify") { _, _ ->
         val enteredCode = input.text.toString()
+        AuditLogger.log(this, "Main activity TOTP", "click verify totp dialog")
         if (TOTPManager.isValidTOTP(enteredCode)) {
             // Grant access to the dashboard or inventory
+            AuditLogger.log(this, "Main activity TOTP", "totp correct: proceed to $activity")
             Toast.makeText(this, "Access Granted", Toast.LENGTH_LONG).show()
             proceedToActivity(this, activity)
         } else {
             Toast.makeText(this, "Invalid TOTP Code", Toast.LENGTH_LONG).show()
+            AuditLogger.log(this, "Main activity TOTP", "wrong totp")
         }
     }
 
     dialog.setNegativeButton("Cancel") { dialogInterface, _ ->
+        AuditLogger.log(this, "Main activity TOTP", "dismiss totp dialog")
         dialogInterface.dismiss()
     }
 

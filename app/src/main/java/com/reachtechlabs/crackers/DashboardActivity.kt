@@ -42,6 +42,7 @@ class DashboardActivity : AppCompatActivity() {
 
         // Load bills from the database
         loadBills()
+        AuditLogger.log(this, "Dashboard activity", "loaded ..")
     }
 
     private fun loadBills() {

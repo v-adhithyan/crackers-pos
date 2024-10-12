@@ -49,6 +49,7 @@ class InventoryActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+        AuditLogger.log(this, "Inventory activity", "loaded ..")
     }
 
     override fun onResume() {
@@ -120,6 +121,7 @@ class InventoryActivity : AppCompatActivity() {
     }
 
     private fun filterInventory(query: String?) {
+        AuditLogger.log(this, "Inventory activity", "filter inventory: $query")
         val filteredList = if (!query.isNullOrEmpty()) {
             inventoryList.filter {
                 it.name.contains(query, ignoreCase = true) || it.id.toString() == query
@@ -162,6 +164,7 @@ class InventoryActivity : AppCompatActivity() {
 
     private fun addItemToInventory(itemId: String, itemName: String, mrp: String, sellingPrice: String) {
         val db = AppDatabase.getDatabase(this)
+        AuditLogger.log(this@InventoryActivity, "Inventory activity", "add item with itemid $itemId, itemName $itemName mrp $mrp, sellingPrice $sellingPrice")
         lifecycleScope.launch {
             val newItem = InventoryItem(itemId.toInt(), itemName, mrp.toDouble(), sellingPrice.toDouble())
             val inventoryDao = db.inventoryDao()
@@ -191,6 +194,7 @@ class InventoryActivity : AppCompatActivity() {
                 builder.setMessage("Are you sure you want to delete ${item.name}?")
 
                 builder.setPositiveButton("Yes") { dialog, _ ->
+                    AuditLogger.log(this@InventoryActivity, "Inventory activity", "delete item with $item.id")
                     lifecycleScope.launch {
                         db.inventoryDao().deleteItem(item)
                         inventoryAdapter.removeItem(position)

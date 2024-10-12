@@ -39,6 +39,7 @@ class EditItemActivity : AppCompatActivity() {
         saveButton = findViewById(R.id.saveButton)
 
         itemId = intent.getIntExtra("item_id", 0)
+        AuditLogger.log(this, "EditItem activity", "loaded with item id $itemId")
         lifecycleScope.launch {
             loadItemDetails(itemId)
         }
@@ -62,6 +63,7 @@ class EditItemActivity : AppCompatActivity() {
     private fun updateItem() {
         val newName = itemNameInput.text.toString().trim()
         val newPrice = itemPriceInput.text.toString().trim().toDoubleOrNull() ?: 0.0
+        AuditLogger.log(this, "EditItem activity", "update item id: $itemId with $newName and $newPrice, old was ${item.name} and ${item.sellingPrice}")
         if (newName.isNotEmpty() && newPrice > 0) {
             val db = AppDatabase.getDatabase(this)
             CoroutineScope(Dispatchers.IO).launch {
