@@ -74,7 +74,7 @@ class PreferenceManager(private val context: Context) {
     }
 
     fun getDeviceName(): String? {
-        return prefs.getString("device_name", null)
+        return prefs.getString("device_name", "aid")
     }
 
     fun isDeviceNameSet(): Boolean {
