@@ -30,6 +30,11 @@ data class Bill(
     val discount: Double = 0.0
 )
 
+data class DailySales(
+    val date: Long,
+    val totalSales: Double
+)
+
 @Dao
 interface InventoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -58,6 +63,9 @@ interface BillDao {
 
     @Query("SELECT * FROM bills ORDER BY date DESC")
     suspend fun getAllBills(): List<Bill>
+
+    @Query("SELECT date, SUM(totalAmount) as totalSales FROM bills GROUP BY date ORDER BY date DESC")
+    suspend fun getTotalSalesByDate(): List<DailySales>
 
     @Query("SELECT * FROM bills ORDER BY id DESC LIMIT 1")
     suspend fun getLastInsertedBill(): Bill?

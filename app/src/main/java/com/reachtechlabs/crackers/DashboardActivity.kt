@@ -18,8 +18,8 @@ class DashboardActivity : AppCompatActivity() {
 
     private lateinit var totalSalesAmountTextView: TextView
     private lateinit var billsRecyclerView: RecyclerView
-    private lateinit var billAdapter: BillAdapter
-    private var bills = mutableListOf<Bill>()
+    private lateinit var totalSalesAdapter: TotalSalesAdapter
+    private var sales = mutableListOf<DailySales>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,9 +36,9 @@ class DashboardActivity : AppCompatActivity() {
         billsRecyclerView = findViewById(R.id.billsRecyclerView)
 
         // Set up RecyclerView
-        billAdapter = BillAdapter(bills)
+        totalSalesAdapter = TotalSalesAdapter(sales)
         billsRecyclerView.layoutManager = LinearLayoutManager(this)
-        billsRecyclerView.adapter = billAdapter
+        billsRecyclerView.adapter = totalSalesAdapter
 
         // Load bills from the database
         loadBills()
@@ -48,18 +48,20 @@ class DashboardActivity : AppCompatActivity() {
     private fun loadBills() {
         CoroutineScope(Dispatchers.IO).launch {
             val db = AppDatabase.getDatabase(this@DashboardActivity)
-            val billList = db.billDao().getAllBills()
-
-            // Calculate total sales amount
-            val totalSales = billList.sumOf { it.totalAmount }
+            val dailySalesList = db.billDao().getTotalSalesByDate()
 
             // Update UI on the main thread
             withContext(Dispatchers.Main) {
-                totalSalesAmountTextView.text = "Total Sales: ₹$totalSales"
-                bills.clear()
-                bills.addAll(billList)
-                billAdapter.notifyDataSetChanged()
+                totalSalesAmountTextView.text = "Total Sales: ₹${dailySalesList.sumOf { it.totalSales }}"
+
+                // Clear the list and display the daily sales instead of individual bills
+                sales.clear()
+                dailySalesList.forEach { dailySales ->
+                    sales.add(dailySales)
+                }
+                totalSalesAdapter.notifyDataSetChanged()
             }
         }
+
     }
 }

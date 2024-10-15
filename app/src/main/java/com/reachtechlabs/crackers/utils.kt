@@ -6,6 +6,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 // Function to import CSV data from the assets folder into the Room database
 suspend fun importCsvFromAssets(context: Context, inventoryDao: InventoryDao) {
@@ -80,4 +83,10 @@ class PreferenceManager(private val context: Context) {
     fun isDeviceNameSet(): Boolean {
         return prefs.contains("device_name")
     }
+}
+
+fun getReadableDateTime(millis: Long, omitTime: Boolean = false): String {
+    val timeFormat = if (omitTime) "" else "HH:mm:ss"
+    val formatter = SimpleDateFormat("dd-MM-yyyy $timeFormat", Locale.getDefault())
+    return formatter.format(Date(millis))
 }

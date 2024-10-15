@@ -54,7 +54,7 @@ class InventoryAdapter(private var items: List<InventoryItem>, private val onIte
     }
 }
 
-class BillAdapter(private val bills: List<Bill>) : RecyclerView.Adapter<BillAdapter.BillViewHolder>() {
+class TotalSalesAdapter(private val totalSales: List<DailySales>) : RecyclerView.Adapter<TotalSalesAdapter.BillViewHolder>() {
 
     // ViewHolder for each Bill item
     class BillViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -68,13 +68,13 @@ class BillAdapter(private val bills: List<Bill>) : RecyclerView.Adapter<BillAdap
     }
 
     override fun onBindViewHolder(holder: BillViewHolder, position: Int) {
-        val bill = bills[position]
+        val sale = totalSales[position]
         val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-        val date = dateFormat.format(Date(bill.date))
+        val date = dateFormat.format(Date(sale.date))
 
-        holder.billIdTextView.text = "Bill ID: ${bill.id} | Date: $date"
-        holder.billDetailsTextView.text = "Total: ₹${bill.totalAmount}"
+        holder.billIdTextView.text = "Date: ${getReadableDateTime(sale.date, true)}"
+        holder.billDetailsTextView.text = "Total: ₹${sale.totalSales}"
     }
 
-    override fun getItemCount(): Int = bills.size
+    override fun getItemCount(): Int = totalSales.size
 }

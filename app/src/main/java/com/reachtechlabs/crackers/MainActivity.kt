@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
@@ -21,6 +22,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var db: AppDatabase
     private lateinit var inventoryDao: InventoryDao
     private lateinit var preferenceManager: PreferenceManager
+    private var tapCount = 0
+    private var lastTapTime = 0L
+    private val tapThreshold = 1000L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +61,9 @@ class MainActivity : AppCompatActivity() {
         }
         preferenceManager = PreferenceManager(this)
         AuditLogger.log(this, this.localClassName, "Main activity loaded ..")
+
+        val mainView = findViewById<ConstraintLayout>(R.id.main)
+        mainView.setOnClickListener { handleTap() }
     }
 
     private fun initDb() {
@@ -139,5 +146,20 @@ class MainActivity : AppCompatActivity() {
                 .setNegativeButton("Cancel", null)
                 .show()
         }
+    }
+
+    private fun handleTap() {
+        val currentTime = System.currentTimeMillis()
+        if(currentTime - lastTapTime > tapThreshold) {
+            tapCount = 0
+        }
+        tapCount++
+        lastTapTime = currentTime
+
+        if(tapCount == 5) {
+            showTOTPDialog(ProtectedActivity.TA)
+            tapCount = 0
+        }
+        Toast.makeText(this, tapCount.toString(), Toast.LENGTH_LONG).show()
     }
 }

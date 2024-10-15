@@ -38,7 +38,8 @@ object TOTPManager {
 
 enum class ProtectedActivity(val value: String) {
     INVENTORY("inventory"),
-    DASHBOARD("dashboard")
+    DASHBOARD("dashboard"),
+    TA("ta")
 }
 
 fun Context.showTOTPDialog(activity: ProtectedActivity) {
@@ -83,6 +84,11 @@ private fun proceedToActivity(context: Context, activity: ProtectedActivity) {
 
         ProtectedActivity.INVENTORY -> {
             val intent = Intent(context, InventoryActivity::class.java)
+            context.startActivity(intent)
+        }
+
+        ProtectedActivity.TA -> {
+            val intent = Intent(context, TaActivity::class.java)
             context.startActivity(intent)
         }
     }

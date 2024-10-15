@@ -536,12 +536,6 @@ class BillActivity : AppCompatActivity() {
         }
     }
 
-
-    private fun getReadableDateTime(millis: Long): String {
-        val formatter = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
-        return formatter.format(Date(millis))
-    }
-
     private fun resetBill() {
         itemIdInput.text.clear()
         quantityInput.text.clear()

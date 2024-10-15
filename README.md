@@ -21,6 +21,11 @@
 - totp style passport protection for inventory & dashboard [✅]
 - tamp bl
 
+** Inventory **
+
+- Export CSV
+- Import CSV
+
 **Item**
 
 - add item to inventory [✅]
