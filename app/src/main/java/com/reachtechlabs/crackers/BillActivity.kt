@@ -45,6 +45,7 @@ class BillActivity : AppCompatActivity() {
     private lateinit var addItemButton: Button
     private lateinit var billItemsTextView: TextView
     private lateinit var printBillButton: Button
+    private lateinit var deviceId: String
     private var currentItem: InventoryItem? = null
     private var billDetails = StringBuilder()
     private var totalBillValue = 0.0
@@ -104,6 +105,7 @@ class BillActivity : AppCompatActivity() {
                     .show()
             }
         }
+        deviceId = PreferenceManager(this).getDeviceName()!!
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -163,25 +165,29 @@ class BillActivity : AppCompatActivity() {
     }
 
     private fun addItemToBill() {
-        currentItem?.let {
-            val quantity = quantityInput.text.toString().toIntOrNull() ?: 0
-            val totalPrice = quantity * it.sellingPrice
-            totalBillValue += totalPrice
-            itemCount++
+        val quantity = quantityInput.text.toString().toIntOrNull() ?: 0
+        if(quantity <= 0) {
+            Toast.makeText(this, "Quantity should be greater than 0", Toast.LENGTH_LONG).show()
+        } else {
+            currentItem?.let {
+                val totalPrice = quantity * it.sellingPrice
+                totalBillValue += totalPrice
+                itemCount++
 
-            // Update the bill details with numbering and formatted string
-            billDetails.append("$itemCount. ${it.name}: ₹${it.sellingPrice} * $quantity = ₹$totalPrice\n")
-            billItemsTextView.text = "${billDetails}\nCurrent Total: ₹$totalBillValue"
+                // Update the bill details with numbering and formatted string
+                billDetails.append("$itemCount. ${it.name}: ₹${it.sellingPrice} * $quantity = ₹$totalPrice\n")
+                billItemsTextView.text = "${billDetails}\nCurrent Total: ₹$totalBillValue"
 
-            // Reset input fields
-            itemIdInput.isEnabled = true
-            itemIdInput.text.clear()
-            quantityInput.text.clear()
-            itemDetailsTextView.text = ""
-            itemDetailsTextView.visibility = View.GONE
-            quantityInput.visibility = View.GONE
-            addItemButton.visibility = View.GONE
-            currentItem = null
+                // Reset input fields
+                itemIdInput.isEnabled = true
+                itemIdInput.text.clear()
+                quantityInput.text.clear()
+                itemDetailsTextView.text = ""
+                itemDetailsTextView.visibility = View.GONE
+                quantityInput.visibility = View.GONE
+                addItemButton.visibility = View.GONE
+                currentItem = null
+            }
         }
     }
 
@@ -249,7 +255,7 @@ class BillActivity : AppCompatActivity() {
                     // Draw bill ID
                     val billId = bill?.id
                     val billDate = getReadableDateTime(bill?.date!!)
-                    canvas.drawText("Bill no: $billId ($billDate)", xPos.toFloat(), yPos.toFloat(), paint)
+                    canvas.drawText("Bill no: $billId ($billDate), device: $deviceId", xPos.toFloat(), yPos.toFloat(), paint)
                     yPos += 40
 
 
@@ -297,7 +303,7 @@ class BillActivity : AppCompatActivity() {
                     )
                     yPos += 30
                     canvas.drawText(
-                        "Thank you for shopping!",
+                        "Thank you for shopping! Happy Deepavali :)",
                         xPos.toFloat(),
                         yPos.toFloat(),
                         paint
@@ -505,8 +511,12 @@ class BillActivity : AppCompatActivity() {
 
         builder.setPositiveButton("OK") { dialog, _ ->
             val discount = discountInput.text.toString().toDoubleOrNull() ?: 0.0
-            updateBillWithDiscount(bill, discount)
-            dialog.dismiss()
+            if (discount < bill.totalAmount) {
+                updateBillWithDiscount(bill, discount)
+                dialog.dismiss()
+            } else {
+                Toast.makeText(this@BillActivity, "Discount amount should be less than bill amount", Toast.LENGTH_LONG).show()
+            }
         }
 
         builder.setNegativeButton("Cancel") { dialog, _ -> dialog.cancel() }
