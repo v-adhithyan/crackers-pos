@@ -19,12 +19,12 @@
 **Security**
 
 - totp style passport protection for inventory & dashboard [✅]
-- tamp bl
+- tamp bl [✅]
 
 ** Inventory **
 
-- Export CSV
-- Import CSV
+- Export CSV [✅]
+- Import CSV [✅]
 
 **Item**
 

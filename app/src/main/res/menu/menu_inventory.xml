@@ -12,4 +12,12 @@
         android:icon="@android:drawable/ic_menu_add"
         android:title="Add Item"
         app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_export"
+        android:title="Export"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_import"
+        android:title="Import"
+        app:showAsAction="never" />
 </menu>

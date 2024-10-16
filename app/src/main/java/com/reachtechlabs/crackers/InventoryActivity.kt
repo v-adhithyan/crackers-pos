@@ -1,9 +1,12 @@
 package com.reachtechlabs.crackers
 
+import android.app.Activity
 import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.view.Menu
 import android.view.MenuItem
 import android.widget.EditText
@@ -22,12 +25,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.io.OutputStreamWriter
+import java.net.URI
 
 class InventoryActivity : AppCompatActivity() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var inventoryAdapter: InventoryAdapter
     private var inventoryList: List<InventoryItem> = emptyList()
+    private val IMPORT_CSV_REQUEST_CODE = 1
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,6 +107,16 @@ class InventoryActivity : AppCompatActivity() {
                 true
             }
 
+            R.id.action_export -> {
+                exportCsv()
+                true
+            }
+
+            R.id.action_import -> {
+                importCsv()
+                true
+            }
+
             else -> super.onOptionsItemSelected(item)
         }
     }
@@ -150,7 +168,7 @@ class InventoryActivity : AppCompatActivity() {
             val mrp = itemMrpEditText.text.toString()
             val sellingPrice = itemSellingPriceEditText.text.toString()
 
-            if(itemId.isNotEmpty() && itemName.isNotEmpty() && mrp.isNotEmpty() && sellingPrice.isNotEmpty()) {
+            if (itemId.isNotEmpty() && itemName.isNotEmpty() && mrp.isNotEmpty() && sellingPrice.isNotEmpty()) {
                 addItemToInventory(itemId, itemName, mrp, sellingPrice)
             } else {
                 Toast.makeText(this, "Please fill all the details", Toast.LENGTH_LONG).show()
@@ -162,21 +180,33 @@ class InventoryActivity : AppCompatActivity() {
         alertDialog.show()
     }
 
-    private fun addItemToInventory(itemId: String, itemName: String, mrp: String, sellingPrice: String) {
+    private fun addItemToInventory(
+        itemId: String,
+        itemName: String,
+        mrp: String,
+        sellingPrice: String
+    ) {
         val db = AppDatabase.getDatabase(this)
-        AuditLogger.log(this@InventoryActivity, "Inventory activity", "add item with itemid $itemId, itemName $itemName mrp $mrp, sellingPrice $sellingPrice")
+        AuditLogger.log(
+            this@InventoryActivity,
+            "Inventory activity",
+            "add item with itemid $itemId, itemName $itemName mrp $mrp, sellingPrice $sellingPrice"
+        )
         lifecycleScope.launch {
-            val newItem = InventoryItem(itemId.toInt(), itemName, mrp.toDouble(), sellingPrice.toDouble())
+            val newItem =
+                InventoryItem(itemId.toInt(), itemName, mrp.toDouble(), sellingPrice.toDouble())
             val inventoryDao = db.inventoryDao()
             inventoryDao.insert(newItem)
-            Toast.makeText(this@InventoryActivity, "Item added successfully..", Toast.LENGTH_LONG).show()
+            Toast.makeText(this@InventoryActivity, "Item added successfully..", Toast.LENGTH_LONG)
+                .show()
             fetchInventoryItems()
         }
     }
 
     private fun enableSwipeToDeleteItem() {
         val db = AppDatabase.getDatabase(this)
-        val itemTouchHelper = ItemTouchHelper(object: ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
+        val itemTouchHelper = ItemTouchHelper(object :
+            ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
             override fun onMove(
                 recyclerView: RecyclerView,
                 viewHolder: RecyclerView.ViewHolder,
@@ -194,11 +224,16 @@ class InventoryActivity : AppCompatActivity() {
                 builder.setMessage("Are you sure you want to delete ${item.name}?")
 
                 builder.setPositiveButton("Yes") { dialog, _ ->
-                    AuditLogger.log(this@InventoryActivity, "Inventory activity", "delete item with $item.id")
+                    AuditLogger.log(
+                        this@InventoryActivity,
+                        "Inventory activity",
+                        "delete item with $item.id"
+                    )
                     lifecycleScope.launch {
                         db.inventoryDao().deleteItem(item)
                         inventoryAdapter.removeItem(position)
-                        Toast.makeText(this@InventoryActivity, "Item deleted ..", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@InventoryActivity, "Item deleted ..", Toast.LENGTH_LONG)
+                            .show()
                     }
                     dialog.dismiss()
                 }
@@ -212,5 +247,88 @@ class InventoryActivity : AppCompatActivity() {
             }
         })
         itemTouchHelper.attachToRecyclerView(recyclerView)
+    }
+
+    private fun exportCsv() {
+        CoroutineScope(Dispatchers.IO).launch {
+            val db = AppDatabase.getDatabase(this@InventoryActivity)
+            val items = db.inventoryDao().getAllItems()
+
+
+            val csvBuilder = StringBuilder()
+            items.forEach { item ->
+                csvBuilder.append("${item.id},${item.name},${item.mrp},${item.sellingPrice}\n")
+            }
+
+            val fileName = "inventory_export.txt"
+            val folder =
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+            val filePath = File(folder, fileName)
+            println("file path $filePath")
+
+            try {
+                FileOutputStream(filePath).use { fos ->
+                    OutputStreamWriter(fos).use { writer ->
+                        writer.write(csvBuilder.toString())
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@InventoryActivity,
+                        "Inventory exported to .. $filePath",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@InventoryActivity,
+                        "Export failed .. ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun importCsv() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain"))
+            addCategory(Intent.CATEGORY_OPENABLE)
+        }
+        startActivityForResult(intent, IMPORT_CSV_REQUEST_CODE)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == IMPORT_CSV_REQUEST_CODE && resultCode == Activity.RESULT_OK) {
+            data?.data.let { uri ->
+                readCsvFile(uri)
+            }
+        }
+    }
+
+    private fun readCsvFile(uri: Uri?) {
+        Toast.makeText(this@InventoryActivity, "Importing file", Toast.LENGTH_LONG).show()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                if(uri != null) {
+                    val inputStream = contentResolver.openInputStream(uri)
+                    importNewItemsFromCsv(this@InventoryActivity, AppDatabase.getDatabase(this@InventoryActivity).inventoryDao(), inputStream)
+                    inputStream?.close()
+                    withContext(Dispatchers.Main) {
+                        fetchInventoryItems()
+                    }
+                } else {
+                    throw Exception("File is not valid")
+                }
+
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@InventoryActivity, "Import failed .. ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 }

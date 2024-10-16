@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
+import java.io.InputStream
 import java.io.InputStreamReader
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -41,8 +42,8 @@ suspend fun importCsvFromAssets(context: Context, inventoryDao: InventoryDao) {
     }
 }
 
-suspend fun importNewItemsFromCsv(context: Context, inventoryDao: InventoryDao) {
-    val inputStream = context.assets.open("inventory.csv")
+suspend fun importNewItemsFromCsv(context: Context, inventoryDao: InventoryDao, ins: InputStream? = null) {
+    val inputStream = ins ?: context.assets.open("inventory.csv")
     inputStream.bufferedReader().useLines { lines ->
         lines.forEach { line ->
             val tokens = line.split(",")
