@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -21,6 +22,7 @@ class TaActivity : AppCompatActivity() {
     private lateinit var etDate: EditText
     private lateinit var etAm: EditText
     private lateinit var buttonSave: Button
+    private lateinit var tvTa: TextView
     private val calendar = Calendar.getInstance()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,6 +38,7 @@ class TaActivity : AppCompatActivity() {
         etDate = findViewById(R.id.et_date)
         etAm = findViewById(R.id.et_am)
         buttonSave = findViewById(R.id.btn_save)
+        tvTa = findViewById(R.id.ta_text)
 
         etDate.setOnClickListener {
             DatePickerDialog(this, { _, year, month, dayOfMonth ->
@@ -47,6 +50,7 @@ class TaActivity : AppCompatActivity() {
         buttonSave.setOnClickListener {
             saveTaEntry()
         }
+        setTa()
     }
 
     private fun saveTaEntry() {
@@ -63,6 +67,19 @@ class TaActivity : AppCompatActivity() {
                     Toast.makeText(this@TaActivity, "Done", Toast.LENGTH_LONG).show()
                     finish()
                 }
+            }
+        }
+    }
+
+    private fun setTa() {
+        lifecycleScope.launch {
+            val tas = AppDatabase.getDatabase(this@TaActivity).taDao().getAllTa()
+            val sb = StringBuilder();
+            tas.forEach { t ->
+                sb.append("${t.date} - ₹${t.am}\n")
+            }
+            CoroutineScope(Dispatchers.Main).launch {
+                tvTa.text = sb.toString()
             }
         }
     }

@@ -54,6 +54,11 @@ class DashboardActivity : AppCompatActivity() {
             val taMap = taList.associateBy({ it.date }, { it.taAmount })
             val totalSalesAmount = dailySalesList.sumOf { it.totalSales } - taList.sumOf { it.taAmount }
 
+            val groupedSales = dailySalesList.groupBy { dailySales ->
+                // Convert the date to just the day, ignoring the time
+                getReadableDateTime(dailySales.date, true)  // Ensure this returns only the date part (e.g. "yyyy-MM-dd")
+            }
+
             // Update UI on the main thread
             withContext(Dispatchers.Main) {
                 totalSalesAmountTextView.text =
@@ -61,10 +66,10 @@ class DashboardActivity : AppCompatActivity() {
 
                 // Clear the list and display the daily sales instead of individual bills
                 sales.clear()
-                dailySalesList.forEach { dailySales ->
-                    val date = getReadableDateTime(dailySales.date, true)
-                    val amount = dailySales.totalSales - taMap.getOrDefault(date, 0).toDouble()
-                    sales.add(DailySales(dailySales.date, amount))
+                groupedSales.forEach { sale ->
+                    val date = sale.key
+                    val amount = sale.value.sumOf { it.totalSales } - taMap.getOrDefault(date, 0).toDouble()
+                    sales.add(DailySales(convertDateToMillis(date), amount))
                 }
                 totalSalesAdapter.notifyDataSetChanged()
             }

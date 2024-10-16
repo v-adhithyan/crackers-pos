@@ -91,3 +91,11 @@ fun getReadableDateTime(millis: Long, omitTime: Boolean = false): String {
     val formatter = SimpleDateFormat("dd-MM-yyyy $timeFormat", Locale.getDefault())
     return formatter.format(Date(millis))
 }
+
+fun convertDateToMillis(dateString: String): Long {
+    val dateFormat = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
+    val date = dateFormat.parse(dateString)
+    if (date != null) {
+        return date.time
+    } else return 0L
+}
