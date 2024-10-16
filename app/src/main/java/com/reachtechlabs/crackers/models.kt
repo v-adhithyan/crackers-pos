@@ -1,10 +1,12 @@
 package com.reachtechlabs.crackers
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
@@ -12,6 +14,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import java.util.Date
 
 @Entity(tableName = "inventory")
 data class InventoryItem(
@@ -33,6 +36,21 @@ data class Bill(
 data class DailySales(
     val date: Long,
     val totalSales: Double
+)
+
+@Entity(
+    tableName = "ta",
+    indices = [Index(value = ["date"], unique = true)]
+)
+data class Ta(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val date: String,
+    val am: Double
+)
+
+data class TaDisplay (
+    val date: String,
+    val taAmount: Double
 )
 
 @Dao
@@ -75,12 +93,38 @@ interface BillDao {
 
     @Update
     suspend fun updateBill(bill: Bill)
+
+    @Query("SELECT date, SUM(am) as taAmount FROM ta GROUP BY date")
+    suspend fun getAllTaAmounts(): List<TaDisplay>
 }
 
-@Database(entities = [InventoryItem::class, Bill::class], version = 1, exportSchema = false)
+@Dao
+interface TaDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTa(ta: Ta)
+
+    @Update
+    suspend fun updateTa(ta: Ta)
+
+    @Query("SELECT * FROM ta ORDER BY date DESC")
+    suspend fun getAllTa(): List<Ta>
+
+    @Query("SELECT * FROM ta where date = :date LIMIT 1")
+    suspend fun getTaByDate(date: String): Ta?
+
+    @Query("DELETE FROM ta")
+    suspend fun deleteAllTa()
+}
+
+@Database(
+    entities = [InventoryItem::class, Bill::class, Ta::class], version = 2, autoMigrations = [
+        AutoMigration(from = 1, to = 2)
+    ], exportSchema = true
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun inventoryDao(): InventoryDao
     abstract fun billDao(): BillDao
+    abstract fun taDao(): TaDao
 
     companion object {
         @Volatile

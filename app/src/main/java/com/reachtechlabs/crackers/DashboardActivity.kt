@@ -50,14 +50,21 @@ class DashboardActivity : AppCompatActivity() {
             val db = AppDatabase.getDatabase(this@DashboardActivity)
             val dailySalesList = db.billDao().getTotalSalesByDate()
 
+            val taList = db.billDao().getAllTaAmounts()
+            val taMap = taList.associateBy({ it.date }, { it.taAmount })
+            val totalSalesAmount = dailySalesList.sumOf { it.totalSales } - taList.sumOf { it.taAmount }
+
             // Update UI on the main thread
             withContext(Dispatchers.Main) {
-                totalSalesAmountTextView.text = "Total Sales: ₹${dailySalesList.sumOf { it.totalSales }}"
+                totalSalesAmountTextView.text =
+                    "Total Sales: ₹${totalSalesAmount}"
 
                 // Clear the list and display the daily sales instead of individual bills
                 sales.clear()
                 dailySalesList.forEach { dailySales ->
-                    sales.add(dailySales)
+                    val date = getReadableDateTime(dailySales.date, true)
+                    val amount = dailySales.totalSales - taMap.getOrDefault(date, 0).toDouble()
+                    sales.add(DailySales(dailySales.date, amount))
                 }
                 totalSalesAdapter.notifyDataSetChanged()
             }
