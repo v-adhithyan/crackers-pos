@@ -1,16 +1,26 @@
 package com.reachtechlabs.crackers
 
+import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
 import android.view.Menu
 import android.view.MenuItem
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
@@ -24,9 +34,12 @@ class MainActivity : AppCompatActivity() {
     private var tapCount = 0
     private var lastTapTime = 0L
     private val tapThreshold = 1000L
+    private val STORAGE_PERMISSION_GRANTED = 100
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        checkManageExternalStoragePermission()
+
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         setSupportActionBar(findViewById(R.id.mainToolBar))
@@ -123,7 +136,11 @@ class MainActivity : AppCompatActivity() {
     private fun showDeviceNameInputDialog() {
         if (preferenceManager.isDeviceNameSet()) {
             AuditLogger.log(this, "Main activity", "view device name")
-            Toast.makeText(this, "Device name: ${preferenceManager.getDeviceName()}", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                "Device name: ${preferenceManager.getDeviceName()}",
+                Toast.LENGTH_LONG
+            ).show()
         } else {
             AuditLogger.log(this, "Main activity", "set device name")
             val editText = EditText(this)
@@ -149,16 +166,42 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleTap() {
         val currentTime = System.currentTimeMillis()
-        if(currentTime - lastTapTime > tapThreshold) {
+        if (currentTime - lastTapTime > tapThreshold) {
             tapCount = 0
         }
         tapCount++
         lastTapTime = currentTime
 
-        if(tapCount == 5) {
+        if (tapCount == 5) {
             showTOTPDialog(ProtectedActivity.TA)
             tapCount = 0
         }
         Toast.makeText(this, tapCount.toString(), Toast.LENGTH_LONG).show()
+    }
+
+    private fun checkManageExternalStoragePermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (Environment.isExternalStorageManager()) {
+                // Permission granted
+                Toast.makeText(this, "..", Toast.LENGTH_SHORT).show()
+            } else {
+                // Request permission by redirecting to Settings
+                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                intent.data = Uri.parse("package:${applicationContext.packageName}")
+                startActivity(intent)
+            }
+        } else {
+            // Handle legacy external storage permissions for Android versions below R
+            requestLegacyStoragePermission()
+        }
+    }
+
+    private fun requestLegacyStoragePermission() {
+        if (ContextCompat.checkSelfPermission(this, WRITE_EXTERNAL_STORAGE)
+            != PackageManager.PERMISSION_GRANTED) {
+
+            // Request permission
+            requestPermissions(arrayOf(WRITE_EXTERNAL_STORAGE), 100)
+        }
     }
 }
