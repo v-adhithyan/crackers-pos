@@ -254,16 +254,17 @@ class InventoryActivity : AppCompatActivity() {
             val db = AppDatabase.getDatabase(this@InventoryActivity)
             val items = db.inventoryDao().getAllItems()
 
-
             val csvBuilder = StringBuilder()
             items.forEach { item ->
                 csvBuilder.append("${item.id},${item.name},${item.mrp},${item.sellingPrice}\n")
             }
 
+            val inventoryDir = File(getExternalFilesDir(null), "Inventory")
+            if(!inventoryDir.exists()) {
+                inventoryDir.mkdirs()
+            }
             val fileName = "inventory_export.txt"
-            val folder =
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
-            val filePath = File(folder, fileName)
+            val filePath = File(inventoryDir, fileName)
             println("file path $filePath")
 
             try {
