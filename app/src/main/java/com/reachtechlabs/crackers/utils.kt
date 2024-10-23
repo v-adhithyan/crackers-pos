@@ -55,7 +55,7 @@ suspend fun importNewItemsFromCsv(context: Context, inventoryDao: InventoryDao, 
                 if(existingItem == null) {
                     val inventoryItem = InventoryItem(
                         id = tokens[0].toInt(),
-                        name = tokens[1],
+                        name = tokens[1].uppercase(),
                         mrp = tokens[2].toDouble(),
                         sellingPrice = tokens[3].toDouble()
                     );
