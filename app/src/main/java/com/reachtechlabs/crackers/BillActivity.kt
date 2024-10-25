@@ -26,6 +26,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -166,7 +167,7 @@ class BillActivity : AppCompatActivity() {
 
     private fun addItemToBill() {
         val quantity = quantityInput.text.toString().toIntOrNull() ?: 0
-        if(quantity <= 0) {
+        if (quantity <= 0) {
             Toast.makeText(this, "Quantity should be greater than 0", Toast.LENGTH_LONG).show()
         } else {
             currentItem?.let {
@@ -175,7 +176,7 @@ class BillActivity : AppCompatActivity() {
                 itemCount++
 
                 // Update the bill details with numbering and formatted string
-                billDetails.append("$itemCount. ${it.name}: ₹${it.sellingPrice} * $quantity = ₹$totalPrice\n")
+                billDetails.append("$itemCount. ${if (it.name.length > 11) it.name.slice(0..11) else it.name}: ₹${it.sellingPrice} * $quantity = ₹$totalPrice\n")
                 billItemsTextView.text = "${billDetails}\nCurrent Total: ₹$totalBillValue"
 
                 // Reset input fields
@@ -192,7 +193,21 @@ class BillActivity : AppCompatActivity() {
     }
 
     private fun printReceipt() {
-        saveBillToDatabase()
+        val builder = AlertDialog.Builder(this@BillActivity)
+        builder.setTitle("Add 20% Discount to Bill ?")
+        //builder.setMessage("?")
+
+        builder.setPositiveButton("Yes") { dialog, _ ->
+            saveBillToDatabase(twentyPercentDiscount = true)
+            dialog.dismiss()
+        }
+
+        builder.setNegativeButton("No") { dialog, _ ->
+            saveBillToDatabase(twentyPercentDiscount = false)
+            dialog.dismiss()
+        }
+
+        builder.create().show()
     }
 
     private fun print(bill: Bill) {
@@ -255,7 +270,12 @@ class BillActivity : AppCompatActivity() {
                     // Draw bill ID
                     val billId = bill?.id
                     val billDate = getReadableDateTime(bill?.date!!)
-                    canvas.drawText("Bill no: $billId ($billDate), device: $deviceId", xPos.toFloat(), yPos.toFloat(), paint)
+                    canvas.drawText(
+                        "Bill no: $billId ($billDate) - d$deviceId",
+                        xPos.toFloat(),
+                        yPos.toFloat(),
+                        paint
+                    )
                     yPos += 40
 
 
@@ -284,7 +304,7 @@ class BillActivity : AppCompatActivity() {
                     )
                     yPos += 40
 
-                    if(bill.discount > 0) {
+                    if (bill.discount > 0) {
                         canvas.drawText(
                             "Original Total: ₹${bill.totalAmount + bill.discount}, Discount ₹${bill.discount} ",
                             xPos.toFloat(),
@@ -303,7 +323,7 @@ class BillActivity : AppCompatActivity() {
                     )
                     yPos += 30
                     canvas.drawText(
-                        "Thank you for shopping! Happy Deepavali :)",
+                        "Wish you a safe & Happy Deepavali :)",
                         xPos.toFloat(),
                         yPos.toFloat(),
                         paint
@@ -339,12 +359,23 @@ class BillActivity : AppCompatActivity() {
         printManager.print("Receipt", printAdapter, null)
     }
 
-    private fun saveBillToDatabase() {
-        val bill = Bill(
-            items = billDetails.toString(),
-            totalAmount = totalBillValue,
-            date = System.currentTimeMillis()
-        )
+    private fun saveBillToDatabase(twentyPercentDiscount: Boolean = false) {
+        lateinit var bill: Bill
+        if (twentyPercentDiscount) {
+            val discount = totalBillValue * 0.2
+            bill = Bill(
+                items = billDetails.toString(),
+                totalAmount = totalBillValue - discount,
+                discount = discount,
+                date = System.currentTimeMillis()
+            )
+        } else {
+            bill = Bill(
+                items = billDetails.toString(),
+                totalAmount = totalBillValue,
+                date = System.currentTimeMillis()
+            )
+        }
         // Save the bill to the database
         CoroutineScope(Dispatchers.IO).launch {
             val db = AppDatabase.getDatabase(this@BillActivity)
@@ -355,6 +386,7 @@ class BillActivity : AppCompatActivity() {
                     print(it)
                 }
             }
+
         }
     }
 
@@ -385,7 +417,8 @@ class BillActivity : AppCompatActivity() {
                 if (billId.isNotEmpty()) {
                     CoroutineScope(Dispatchers.IO).launch {
                         val db = AppDatabase.getDatabase(this@BillActivity)
-                        val bill = db.billDao().getBillById(billId.toInt()) // Fetch the bill from the database
+                        val bill = db.billDao()
+                            .getBillById(billId.toInt()) // Fetch the bill from the database
 
                         withContext(Dispatchers.Main) {
                             if (bill != null) {
@@ -397,10 +430,12 @@ class BillActivity : AppCompatActivity() {
                                         "Date: $billDate"
 
                                 billDetailsTextView.text = billDetails
-                                billDetailsTextView.visibility = View.VISIBLE // Make TextView visible
+                                billDetailsTextView.visibility =
+                                    View.VISIBLE // Make TextView visible
                             } else {
                                 billDetailsTextView.text = "Bill not found."
-                                billDetailsTextView.visibility = View.VISIBLE // Make TextView visible
+                                billDetailsTextView.visibility =
+                                    View.VISIBLE // Make TextView visible
                             }
                         }
                     }
@@ -412,7 +447,6 @@ class BillActivity : AppCompatActivity() {
         // Show the dialog
         dialog.show()
     }
-
 
 
     private fun reprintBill() {
@@ -437,10 +471,14 @@ class BillActivity : AppCompatActivity() {
                         db.billDao().getBillById(billId.toInt()) // Fetch the bill from the database
 
                     withContext(Dispatchers.Main) {
-                        if(bill != null) {
+                        if (bill != null) {
                             print(bill)
                         } else {
-                            Toast.makeText(this@BillActivity, "Bill not found ..", Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                this@BillActivity,
+                                "Bill not found ..",
+                                Toast.LENGTH_LONG
+                            ).show()
                         }
                     }
                 }
@@ -481,10 +519,13 @@ class BillActivity : AppCompatActivity() {
             val bill = db.billDao().getBillById(billId)
 
             withContext(Dispatchers.Main) {
-                if (bill != null) {
+                if (bill != null && bill.discount == 0.0) {
                     // Show discount input dialog
                     showDiscountInputDialog(bill)
-                } else {
+                } else if(bill?.discount!! > 0.0) {
+                    Toast.makeText(this@BillActivity, "Already discount is applied to this bill", Toast.LENGTH_LONG).show()
+                }
+                else {
                     Toast.makeText(this@BillActivity, "Bill not found.", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -515,7 +556,11 @@ class BillActivity : AppCompatActivity() {
                 updateBillWithDiscount(bill, discount)
                 dialog.dismiss()
             } else {
-                Toast.makeText(this@BillActivity, "Discount amount should be less than bill amount", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    this@BillActivity,
+                    "Discount amount should be less than bill amount",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
 
@@ -531,7 +576,11 @@ class BillActivity : AppCompatActivity() {
             db.billDao().updateBill(updatedBill) // You need to implement this method in your DAO
 
             withContext(Dispatchers.Main) {
-                Toast.makeText(this@BillActivity, "Discount applied successfully.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this@BillActivity,
+                    "Discount applied successfully.",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
