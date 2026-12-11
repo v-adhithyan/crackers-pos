@@ -50,10 +50,13 @@ class BillActivity : AppCompatActivity() {
 
         configureToolbar(R.id.billToolbar)
         supportActionBar?.title = "New bill"
+        configurePrimaryNavigation(R.id.navBill)
+        val navigation = findViewById<View>(R.id.primaryNavigation)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            navigation.isVisible = !insets.isVisible(WindowInsetsCompat.Type.ime())
             insets
         }
 

@@ -68,4 +68,6 @@
     <string name="home_product_not_found">Product not found.</string>
     <string name="home_check_price">Check price</string>
     <string name="home_price_result">%1$s\n%2$d × %3$s each\nTotal %4$s</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_bill">Bill</string>
 </resources>

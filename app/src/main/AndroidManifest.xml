@@ -26,7 +26,8 @@
             android:exported="false" />
         <activity
             android:name=".BillActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity
             android:name=".ShowInventoryActivity"
             android:exported="false"

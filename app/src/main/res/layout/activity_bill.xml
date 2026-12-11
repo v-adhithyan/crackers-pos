@@ -36,4 +36,5 @@
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/billTotal" android:accessibilityLiveRegion="polite" android:text="Total  ₹0.00" style="@style/PosHeading" />
         <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/printBillButton" android:text="Print bill" android:minHeight="48dp" android:textAllCaps="false" android:layout_marginTop="4dp" android:enabled="false" />
     </LinearLayout>
+    <include layout="@layout/primary_navigation" />
 </LinearLayout>
