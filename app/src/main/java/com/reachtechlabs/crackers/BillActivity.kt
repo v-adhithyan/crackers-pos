@@ -78,7 +78,7 @@ class BillActivity : AppCompatActivity() {
         searchButton.setOnClickListener {
             val itemId = itemIdInput.text.toString().trim().toIntOrNull()
             if (itemId == null) {
-                itemIdInput.error = "Enter a valid product ID"
+                itemIdInput.error = getString(R.string.cracker_id_invalid)
             } else {
                 lifecycleScope.launch { searchItemById(itemId) }
             }
@@ -133,7 +133,7 @@ class BillActivity : AppCompatActivity() {
         itemDetailsTextView.visibility = View.VISIBLE
         if (item == null) {
             quantityRow.visibility = View.GONE
-            itemDetailsTextView.text = "No product found for ID $itemId."
+            itemDetailsTextView.text = getString(R.string.cracker_id_not_found, itemId)
             return
         }
         quantityRow.visibility = View.VISIBLE

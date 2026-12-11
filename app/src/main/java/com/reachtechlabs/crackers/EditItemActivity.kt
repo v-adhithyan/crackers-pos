@@ -41,7 +41,7 @@ class EditItemActivity : AppCompatActivity() {
         saveButton.isEnabled = false
 
         itemId = intent.getIntExtra("item_id", 0)
-        AuditLogger.log(this, "EditItem activity", "loaded with item id $itemId")
+        AuditLogger.log(this, "Edit cracker", "loaded with cracker ID $itemId")
         lifecycleScope.launch {
             loadItemDetails(itemId)
         }
@@ -53,7 +53,7 @@ class EditItemActivity : AppCompatActivity() {
     private suspend fun loadItemDetails(itemId: Int) {
         val db = AppDatabase.getDatabase(this)
         item = db.inventoryDao().getItemById(itemId)!!
-        itemIdTextView.text = "Product $itemId  ·  MRP ${formatRupees(item.mrp)}"
+        itemIdTextView.text = "Cracker $itemId  ·  MRP ${formatRupees(item.mrp)}"
         withContext(Dispatchers.Main) {
             item.let {
                 itemNameInput.setText(item.name)
@@ -66,14 +66,14 @@ class EditItemActivity : AppCompatActivity() {
     private fun updateItem() {
         val newName = itemNameInput.text.toString().trim()
         val newPrice = itemPriceInput.text.toString().trim().toDoubleOrNull() ?: 0.0
-        AuditLogger.log(this, "EditItem activity", "update item id: $itemId with $newName and $newPrice, old was ${item.name} and ${item.sellingPrice}")
+        AuditLogger.log(this, "Edit cracker", "update cracker ID: $itemId with $newName and $newPrice, old was ${item.name} and ${item.sellingPrice}")
         if (newName.isNotEmpty() && newPrice > 0) {
             val db = AppDatabase.getDatabase(this)
             CoroutineScope(Dispatchers.IO).launch {
                 val updatedItem = InventoryItem(itemId, newName, item.mrp, newPrice)
                 db.inventoryDao().updateItem(updatedItem)
                 runOnUiThread {
-                    Toast.makeText(this@EditItemActivity, "Item updated successfully..", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@EditItemActivity, "Cracker updated.", Toast.LENGTH_LONG).show()
                     finish()
                 }
             }

@@ -4,9 +4,9 @@
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:fillViewport="true" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/pos_panel" android:padding="16dp">
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Find a product" style="@style/PosHeading" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Find a cracker" style="@style/PosHeading" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
-                    <com.google.android.material.textfield.TextInputLayout android:layout_width="0dp" android:layout_height="wrap_content" android:hint="Product ID" android:layout_weight="1" style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                    <com.google.android.material.textfield.TextInputLayout android:layout_width="0dp" android:layout_height="wrap_content" android:hint="@string/cracker_id" android:layout_weight="1" style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                         <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/itemIdInput" android:inputType="number" android:maxLines="1" />
                     </com.google.android.material.textfield.TextInputLayout>
                     <com.google.android.material.button.MaterialButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/searchButton" android:text="Find" android:minHeight="48dp" android:textAllCaps="false" android:layout_marginStart="10dp" style="@style/Widget.Material3.Button.OutlinedButton" />
@@ -16,12 +16,12 @@
                     <com.google.android.material.textfield.TextInputLayout android:layout_width="0dp" android:layout_height="wrap_content" android:hint="Quantity" android:layout_weight="1" style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                         <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/quantityInput" android:inputType="number" android:maxLines="1" />
                     </com.google.android.material.textfield.TextInputLayout>
-                    <com.google.android.material.button.MaterialButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/addItemButton" android:text="Add item" android:minHeight="48dp" android:textAllCaps="false" android:layout_marginStart="10dp" />
+                    <com.google.android.material.button.MaterialButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/addItemButton" android:text="Add cracker" android:minHeight="48dp" android:textAllCaps="false" android:layout_marginStart="10dp" />
                 </LinearLayout>
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/pos_panel" android:padding="16dp" android:layout_marginTop="16dp">
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Items in this bill" style="@style/PosHeading" />
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/billEmpty" android:layout_marginTop="8dp" android:text="Add a product to start the bill." style="@style/PosBody" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Crackers in this bill" style="@style/PosHeading" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/billEmpty" android:layout_marginTop="8dp" android:text="Add a cracker to start the bill." style="@style/PosBody" />
                 <LinearLayout
                     android:id="@+id/billItems"
                     android:layout_width="match_parent"

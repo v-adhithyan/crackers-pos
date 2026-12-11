@@ -26,7 +26,7 @@ internal fun MainActivity.showPriceCheck() {
         submit.setOnClickListener {
             val product = form.priceCheckProduct
             val quantity = form.priceCheckQuantity
-            val id = product.positiveIntOrError(getString(R.string.home_invalid_product_number))
+            val id = product.positiveIntOrError(getString(R.string.cracker_id_invalid))
                 ?: return@setOnClickListener
             val count = quantity.positiveIntOrError(getString(R.string.bill_quantity_invalid))
                 ?: return@setOnClickListener
@@ -39,7 +39,7 @@ internal fun MainActivity.showPriceCheck() {
                     quantity.text.toString().trim().toIntOrNull() != count
                 ) return@launch
                 form.priceCheckResult.text = if (item == null) {
-                    getString(R.string.home_product_not_found)
+                    getString(R.string.cracker_not_found)
                 } else {
                     getString(
                         R.string.home_price_result,

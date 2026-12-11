@@ -63,9 +63,11 @@
     <string name="home_no_saved_bills">No saved bills yet.</string>
     <string name="home_bill_not_found">Bill not found.</string>
     <string name="home_invalid_bill_number">Enter a valid bill number</string>
-    <string name="home_invalid_product_number">Enter a valid product ID</string>
-    <string name="home_product_id">Product ID</string>
-    <string name="home_product_not_found">Product not found.</string>
+    <string name="cracker_id_invalid">Enter a valid cracker ID</string>
+    <string name="cracker_id">Cracker ID</string>
+    <string name="cracker_name">Cracker name</string>
+    <string name="cracker_not_found">Cracker not found.</string>
+    <string name="cracker_id_not_found">No cracker found for ID %1$d.</string>
     <string name="home_check_price">Check price</string>
     <string name="home_price_result">%1$s\n%2$d × %3$s each\nTotal %4$s</string>
     <string name="nav_home">Home</string>

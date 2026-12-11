@@ -26,7 +26,7 @@ internal fun parseInventoryCsv(csv: String): List<InventoryItem> {
         items.add(
             InventoryItem(
                 id = requireNotNull(decodeField(id).trim().toIntOrNull()) {
-                    "CSV row $row has an invalid item ID"
+                    "CSV row $row has an invalid cracker ID"
                 },
                 name = decodeField(name),
                 mrp = parsePrice(mrp, row, "MRP"),

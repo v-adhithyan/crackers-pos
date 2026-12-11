@@ -120,7 +120,7 @@ class InventoryActivity : AppCompatActivity() {
         }
         inventoryAdapter.updateList(filtered)
         val empty = findViewById<TextView>(R.id.inventoryEmpty)
-        empty.text = if (query.isEmpty()) "No products in inventory." else "No products match your search."
+        empty.text = if (query.isEmpty()) "No crackers in inventory." else "No crackers match your search."
         empty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
     }
 
@@ -135,7 +135,7 @@ class InventoryActivity : AppCompatActivity() {
         val itemSellingPriceEditText =
             dialogView.findViewById<EditText>(R.id.itemSellingPriceEditText)
 
-        dialogBuilder.setTitle("Add New Item")
+        dialogBuilder.setTitle("Add cracker")
         dialogBuilder.setPositiveButton("Save") { _: DialogInterface, _: Int ->
             val itemId = itemIdEditText.text.toString()
             val itemName = itemNameEditText.text.toString()
@@ -145,7 +145,7 @@ class InventoryActivity : AppCompatActivity() {
             if (itemId.isNotEmpty() && itemName.isNotEmpty() && mrp.isNotEmpty() && sellingPrice.isNotEmpty()) {
                 addItemToInventory(itemId, itemName, mrp, sellingPrice)
             } else {
-                Toast.makeText(this, "Please fill all the details", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Fill in all cracker details", Toast.LENGTH_LONG).show()
             }
         }
         dialogBuilder.setNegativeButton("Cancel", null)
@@ -164,14 +164,14 @@ class InventoryActivity : AppCompatActivity() {
         AuditLogger.log(
             this@InventoryActivity,
             "Inventory activity",
-            "add item with itemid $itemId, itemName $itemName mrp $mrp, sellingPrice $sellingPrice"
+            "add cracker with ID $itemId, name $itemName mrp $mrp, sellingPrice $sellingPrice"
         )
         lifecycleScope.launch {
             val newItem =
                 InventoryItem(itemId.toInt(), itemName, mrp.toDouble(), sellingPrice.toDouble())
             val inventoryDao = db.inventoryDao()
             inventoryDao.insert(newItem)
-            Toast.makeText(this@InventoryActivity, "Item added successfully..", Toast.LENGTH_LONG)
+            Toast.makeText(this@InventoryActivity, "Cracker added.", Toast.LENGTH_LONG)
                 .show()
             fetchInventoryItems()
         }
@@ -194,20 +194,20 @@ class InventoryActivity : AppCompatActivity() {
                 val item = inventoryAdapter.getItem(position)
 
                 val builder = MaterialAlertDialogBuilder(this@InventoryActivity)
-                builder.setTitle("Delete Item ?")
+                builder.setTitle("Delete cracker?")
                 builder.setMessage("Are you sure you want to delete ${item.name}?")
 
                 builder.setPositiveButton("Yes") { dialog, _ ->
                     AuditLogger.log(
                         this@InventoryActivity,
                         "Inventory activity",
-                        "delete item with $item.id"
+                        "delete cracker with ID ${item.id}"
                     )
                     lifecycleScope.launch {
                         db.inventoryDao().deleteItem(item)
                         inventoryList = inventoryList.filterNot { it.id == item.id }
                         filterInventory()
-                        Toast.makeText(this@InventoryActivity, "Item deleted ..", Toast.LENGTH_LONG)
+                        Toast.makeText(this@InventoryActivity, "Cracker deleted.", Toast.LENGTH_LONG)
                             .show()
                     }
                     dialog.dismiss()
