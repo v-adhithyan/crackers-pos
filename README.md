@@ -28,6 +28,8 @@ All app screens are portrait-only. When registering a new activity in `app/src/m
 - delete a bill
 - edit a bill amount (discount) [✅]
 - Fix later: Starting checkout again while the first save is still running can save the same draft twice and print the wrong bill number. The window is narrow on a single device. Disable repeat checkout while saving and print the bill by its inserted ID.
+- Fix later: Long receipts can cut off crackers and the total, and narrow paper can clip text. Wrap text to the printable width and paginate when the receipt exceeds the page height.
+- Add a Paytm POS-inspired receipt animation: when the cashier chooses to print, show the bill feeding out of a printer slot on screen, revealing the receipt from top to bottom. Use the Crackers POS visual style.
 
 **Security**
 
