@@ -124,6 +124,11 @@ class MainActivity : AppCompatActivity() {
                 true
             }
 
+            R.id.action_about -> {
+                showAboutDialog()
+                true
+            }
+
             else -> super.onOptionsItemSelected(item)
         }
     }

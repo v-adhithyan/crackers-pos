@@ -72,4 +72,13 @@
     <string name="home_price_result">%1$s\n%2$d × %3$s each\nTotal %4$s</string>
     <string name="nav_home">Home</string>
     <string name="nav_bill">Bill</string>
+    <string name="about_menu">About</string>
+    <string name="about_app_title">Crackers POS</string>
+    <string name="about_app_description">Billing for a fireworks shop</string>
+    <string name="about_shop">Arulmigu Masaniamman Agencies</string>
+    <string name="about_developed_by">Developed by</string>
+    <string name="about_developer_name">Adhithyan Vijayakumar</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_linkedin">LinkedIn</string>
+    <string name="about_no_browser">No app is available to open this link.</string>
 </resources>
