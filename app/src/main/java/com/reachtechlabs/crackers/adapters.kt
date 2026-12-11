@@ -9,7 +9,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class InventoryAdapter(private var items: List<InventoryItem>, private val onItemLongClick: (InventoryItem) -> Unit ) :
+class InventoryAdapter(private var items: List<InventoryItem>, private val onItemSelected: (InventoryItem) -> Unit ) :
     RecyclerView.Adapter<InventoryAdapter.InventoryViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): InventoryViewHolder {
@@ -31,9 +31,10 @@ class InventoryAdapter(private var items: List<InventoryItem>, private val onIte
 
         fun bind(item: InventoryItem) {
             nameView.text = item.name
-            "Price: ₹${item.sellingPrice}".also { priceView.text = it }
+            priceView.text = "ID ${item.id}  ·  ${formatRupees(item.sellingPrice)}"
+            itemView.setOnClickListener { onItemSelected(item) }
             itemView.setOnLongClickListener {
-                onItemLongClick(item)
+                onItemSelected(item)
                 true
             }
         }
@@ -48,10 +49,7 @@ class InventoryAdapter(private var items: List<InventoryItem>, private val onIte
         return items[position]
     }
 
-    fun removeItem(position: Int) {
-        items = items.filterIndexed { index, _ -> index != position  }
-        notifyItemRemoved(position)
-    }
+
 }
 
 class TotalSalesAdapter(private val totalSales: List<DailySales>) : RecyclerView.Adapter<TotalSalesAdapter.BillViewHolder>() {
@@ -70,10 +68,8 @@ class TotalSalesAdapter(private val totalSales: List<DailySales>) : RecyclerView
     override fun onBindViewHolder(holder: BillViewHolder, position: Int) {
         val sale = totalSales[position]
         val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-        val date = dateFormat.format(Date(sale.date))
-
-        holder.billIdTextView.text = "Date: ${getReadableDateTime(sale.date, true)}"
-        holder.billDetailsTextView.text = "Total: ₹${sale.totalSales}"
+        holder.billIdTextView.text = dateFormat.format(Date(sale.date))
+        holder.billDetailsTextView.text = formatRupees(sale.totalSales)
     }
 
     override fun getItemCount(): Int = totalSales.size

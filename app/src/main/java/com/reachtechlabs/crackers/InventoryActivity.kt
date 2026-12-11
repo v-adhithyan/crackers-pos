@@ -1,18 +1,19 @@
 package com.reachtechlabs.crackers
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Activity
 import android.content.DialogInterface
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import android.widget.EditText
 import android.widget.Toast
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.ViewCompat
@@ -33,6 +34,7 @@ class InventoryActivity : AppCompatActivity() {
     private lateinit var recyclerView: RecyclerView
     private lateinit var inventoryAdapter: InventoryAdapter
     private var inventoryList: List<InventoryItem> = emptyList()
+    private var inventoryQuery = ""
     private val IMPORT_CSV_REQUEST_CODE = 1
 
 
@@ -41,13 +43,31 @@ class InventoryActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_inventory)
 
-        setSupportActionBar(findViewById(R.id.toolBar))
+        configureToolbar(R.id.toolBar)
+        supportActionBar?.title = "Inventory"
 
         recyclerView = findViewById(R.id.inventoryRecyclerView)
         recyclerView.layoutManager = LinearLayoutManager(this)
 
-        // Fetch and display inventory items
-        fetchInventoryItems()
+        inventoryAdapter = InventoryAdapter(emptyList()) { item ->
+            startActivity(Intent(this, EditItemActivity::class.java).putExtra("item_id", item.id))
+        }
+        recyclerView.adapter = inventoryAdapter
+        findViewById<View>(R.id.addInventoryItem).setOnClickListener { showItemAddDialog() }
+        findViewById<SearchView>(R.id.inventorySearch).setOnQueryTextListener(
+            object : SearchView.OnQueryTextListener {
+                override fun onQueryTextChange(newText: String?): Boolean {
+                    inventoryQuery = newText.orEmpty()
+                    filterInventory()
+                    return true
+                }
+
+                override fun onQueryTextSubmit(query: String?): Boolean {
+                    findViewById<SearchView>(R.id.inventorySearch).clearFocus()
+                    return true
+                }
+            }
+        )
         enableSwipeToDeleteItem()
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
@@ -65,46 +85,11 @@ class InventoryActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_inventory, menu)
-        val searchItem = menu?.findItem(R.id.action_search)
-        val searchView = searchItem?.actionView as SearchView
-
-        val searchEditText =
-            searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
-        searchEditText.hint = "Search item by name/id"
-        searchEditText.setTextColor(Color.WHITE)
-        searchEditText.setHintTextColor(Color.LTGRAY)
-
-        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-            override fun onQueryTextChange(newText: String?): Boolean {
-                filterInventory(newText)
-                return false
-            }
-
-            override fun onQueryTextSubmit(query: String?): Boolean {
-                return false
-            }
-        })
-
-        searchView.setOnQueryTextFocusChangeListener { _, hasFocus ->
-            val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolBar)
-            if (hasFocus) {
-                // Change back icon to white when SearchView is focused
-                toolbar.navigationIcon?.setTint(Color.WHITE)
-            } else {
-                // Optionally reset the icon to a different color when not focused
-                toolbar.navigationIcon?.setTint(Color.WHITE)
-            }
-        }
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.action_add -> {
-                showItemAddDialog()
-                true
-            }
-
             R.id.action_export -> {
                 exportCsv()
                 true
@@ -122,34 +107,25 @@ class InventoryActivity : AppCompatActivity() {
     private fun fetchInventoryItems() {
         val db = AppDatabase.getDatabase(this)
 
-        CoroutineScope(Dispatchers.IO).launch {
+        lifecycleScope.launch {
             inventoryList = db.inventoryDao().getAllItems()
-            withContext(Dispatchers.Main) {
-                // Update UI on main thread
-                inventoryAdapter = InventoryAdapter(inventoryList) { item ->
-                    val intent = Intent(this@InventoryActivity, EditItemActivity::class.java)
-                    intent.putExtra("item_id", item.id)
-                    startActivity(intent)
-                }
-                recyclerView.adapter = inventoryAdapter
-            }
+            filterInventory()
         }
     }
 
-    private fun filterInventory(query: String?) {
-        AuditLogger.log(this, "Inventory activity", "filter inventory: $query")
-        val filteredList = if (!query.isNullOrEmpty()) {
-            inventoryList.filter {
-                it.name.contains(query, ignoreCase = true) || it.id.toString() == query
-            }
-        } else {
-            inventoryList
+    private fun filterInventory() {
+        val query = inventoryQuery.trim()
+        val filtered = inventoryList.filter { item ->
+            item.name.contains(query, ignoreCase = true) || item.id.toString() == query
         }
-        inventoryAdapter.updateList(filteredList)
+        inventoryAdapter.updateList(filtered)
+        val empty = findViewById<TextView>(R.id.inventoryEmpty)
+        empty.text = if (query.isEmpty()) "No products in inventory." else "No products match your search."
+        empty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun showItemAddDialog() {
-        val dialogBuilder = AlertDialog.Builder(this)
+        val dialogBuilder = MaterialAlertDialogBuilder(this)
         val dialogView = layoutInflater.inflate(R.layout.dialog_add_item, null)
         dialogBuilder.setView(dialogView)
 
@@ -217,7 +193,7 @@ class InventoryActivity : AppCompatActivity() {
                 val position = viewHolder.adapterPosition
                 val item = inventoryAdapter.getItem(position)
 
-                val builder = AlertDialog.Builder(this@InventoryActivity)
+                val builder = MaterialAlertDialogBuilder(this@InventoryActivity)
                 builder.setTitle("Delete Item ?")
                 builder.setMessage("Are you sure you want to delete ${item.name}?")
 
@@ -229,7 +205,8 @@ class InventoryActivity : AppCompatActivity() {
                     )
                     lifecycleScope.launch {
                         db.inventoryDao().deleteItem(item)
-                        inventoryAdapter.removeItem(position)
+                        inventoryList = inventoryList.filterNot { it.id == item.id }
+                        filterInventory()
                         Toast.makeText(this@InventoryActivity, "Item deleted ..", Toast.LENGTH_LONG)
                             .show()
                     }
@@ -241,6 +218,7 @@ class InventoryActivity : AppCompatActivity() {
                     dialog.dismiss()
                 }
 
+                builder.setOnCancelListener { inventoryAdapter.notifyItemChanged(position) }
                 builder.create().show()
             }
         })

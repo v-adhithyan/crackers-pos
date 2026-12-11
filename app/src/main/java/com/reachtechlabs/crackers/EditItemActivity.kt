@@ -27,6 +27,7 @@ class EditItemActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_edit_item)
+        configureToolbar(R.id.editToolbar)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
@@ -37,6 +38,7 @@ class EditItemActivity : AppCompatActivity() {
         itemPriceInput = findViewById(R.id.itemPriceInput)
         itemIdTextView = findViewById(R.id.itemIdTextView)
         saveButton = findViewById(R.id.saveButton)
+        saveButton.isEnabled = false
 
         itemId = intent.getIntExtra("item_id", 0)
         AuditLogger.log(this, "EditItem activity", "loaded with item id $itemId")
@@ -51,11 +53,12 @@ class EditItemActivity : AppCompatActivity() {
     private suspend fun loadItemDetails(itemId: Int) {
         val db = AppDatabase.getDatabase(this)
         item = db.inventoryDao().getItemById(itemId)!!
-        itemIdTextView.text = "Item id: $itemId, MRP: ₹ ${item.mrp}"
+        itemIdTextView.text = "Product $itemId  ·  MRP ${formatRupees(item.mrp)}"
         withContext(Dispatchers.Main) {
             item.let {
                 itemNameInput.setText(item.name)
                 itemPriceInput.setText(item.sellingPrice.toString())
+                saveButton.isEnabled = true
             }
         }
     }

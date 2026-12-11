@@ -1,33 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:context=".DashboardActivity">
-
-    <!-- Total Sales Amount TextView -->
-    <TextView
-        android:id="@+id/totalSalesAmount"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Total Sales: ₹0"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="16dp"/>
-
-    <!-- RecyclerView to Display Bill Details -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/billsRecyclerView"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        app:layout_constraintTop_toBottomOf="@id/totalSalesAmount"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="8dp"/>
-</androidx.constraintlayout.widget.ConstraintLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/main" android:orientation="vertical" android:background="?attr/colorSurface">
+    <androidx.appcompat.widget.Toolbar android:layout_width="match_parent" android:layout_height="?attr/actionBarSize" android:id="@+id/dashboardToolbar" android:background="?attr/colorSurface" app:title="Sales dashboard" app:titleTextColor="?attr/colorOnSurface" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/pos_panel" android:padding="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Total sales" style="@style/PosBody" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/totalSalesAmount" android:layout_marginTop="4dp" android:text="₹0.00" style="@style/PosTitle" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Daily sales" style="@style/PosHeading" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/salesEmpty" android:visibility="gone" android:layout_marginTop="8dp" android:text="No sales recorded yet." style="@style/PosBody" />
+    </LinearLayout>
+    <androidx.recyclerview.widget.RecyclerView android:layout_width="match_parent" android:layout_height="0dp" android:id="@+id/billsRecyclerView" android:layout_weight="1" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="12dp" android:clipToPadding="false" />
+</LinearLayout>

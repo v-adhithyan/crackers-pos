@@ -1,9 +1,8 @@
 package com.reachtechlabs.crackers
 
-import android.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Context
 import android.content.Intent
-import android.text.InputType
 import android.widget.EditText
 import android.widget.Toast
 import dev.turingcomplete.kotlinonetimepassword.GoogleAuthenticator
@@ -44,12 +43,13 @@ enum class ProtectedActivity(val value: String) {
 
 fun Context.showTOTPDialog(activity: ProtectedActivity) {
 
-    val dialog = AlertDialog.Builder(this)
-    dialog.setTitle("Enter TOTP: ")
+    val dialog = MaterialAlertDialogBuilder(this)
+    dialog.setTitle("Verify access")
+    dialog.setMessage("Enter the six-digit code from your authenticator app.")
 
-    val input = EditText(this)
-    input.inputType = InputType.TYPE_CLASS_NUMBER
-    dialog.setView(input)
+    val form = android.view.LayoutInflater.from(this).inflate(R.layout.dialog_verification, null)
+    val input = form.findViewById<EditText>(R.id.verificationCode)
+    dialog.setView(form)
 
     AuditLogger.log(this, "Main activity TOTP", "show totp dialog")
     dialog.setPositiveButton("Verify") { _, _ ->
@@ -58,7 +58,6 @@ fun Context.showTOTPDialog(activity: ProtectedActivity) {
         if (TOTPManager.isValidTOTP(enteredCode)) {
             // Grant access to the dashboard or inventory
             AuditLogger.log(this, "Main activity TOTP", "totp correct: proceed to $activity")
-            Toast.makeText(this, "Access Granted", Toast.LENGTH_LONG).show()
             proceedToActivity(this, activity)
         } else {
             Toast.makeText(this, "Invalid TOTP Code", Toast.LENGTH_LONG).show()

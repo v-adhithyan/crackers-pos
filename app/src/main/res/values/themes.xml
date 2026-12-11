@@ -1,8 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.Crackers" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">#00685B</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#E9F3EF</item>
+        <item name="colorSurface">#F8FBF9</item>
+        <item name="colorOnSurface">#18231F</item>
     </style>
 
     <style name="Theme.Crackers" parent="Base.Theme.Crackers" />

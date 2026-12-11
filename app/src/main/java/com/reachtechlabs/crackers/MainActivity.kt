@@ -1,5 +1,6 @@
 package com.reachtechlabs.crackers
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import android.content.Context
 import android.content.Intent
@@ -16,9 +17,7 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -75,7 +74,7 @@ class MainActivity : AppCompatActivity() {
         preferenceManager = PreferenceManager(this)
         AuditLogger.log(this, this.localClassName, "Main activity loaded ..")
 
-        val mainView = findViewById<ConstraintLayout>(R.id.main)
+        val mainView = findViewById<android.view.View>(R.id.homeContent)
         mainView.setOnClickListener { handleTap() }
     }
 
@@ -99,9 +98,6 @@ class MainActivity : AppCompatActivity() {
                     "Inventory imported successfully..",
                     Toast.LENGTH_LONG
                 ).show()
-            } else {
-                Toast.makeText(this@MainActivity, "Hello..", Toast.LENGTH_LONG)
-                    .show()
             }
         }
     }
@@ -147,7 +143,7 @@ class MainActivity : AppCompatActivity() {
             val editText = EditText(this)
             editText.hint = "Enter Device Name"
 
-            AlertDialog.Builder(this)
+            MaterialAlertDialogBuilder(this)
                 .setTitle("Set Device Name")
                 .setView(editText)
                 .setPositiveButton("Save") { _, _ ->

@@ -1,5 +1,6 @@
 package com.reachtechlabs.crackers
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.graphics.Paint
 import android.os.Bundle
 import android.os.CancellationSignal
@@ -11,14 +12,12 @@ import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.print.pdf.PrintedPdfDocument
 import android.text.Editable
-import android.text.InputType
 import android.text.TextWatcher
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -26,6 +25,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,9 +46,11 @@ class BillActivity : AppCompatActivity() {
     private lateinit var addItemButton: Button
     private lateinit var billItemsTextView: TextView
     private lateinit var printBillButton: Button
+    private lateinit var quantityRow: View
     private lateinit var deviceId: String
     private var currentItem: InventoryItem? = null
     private var billDetails = StringBuilder()
+    private val previewLines = mutableListOf<String>()
     private var totalBillValue = 0.0
     private var itemCount = 0
 
@@ -57,11 +59,11 @@ class BillActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_bill)
 
-        setSupportActionBar(findViewById(R.id.billToolbar))
-        supportActionBar?.title = "Crackers"
+        configureToolbar(R.id.billToolbar)
+        supportActionBar?.title = "New bill"
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
@@ -69,17 +71,24 @@ class BillActivity : AppCompatActivity() {
         itemIdInput = findViewById(R.id.itemIdInput)
         searchButton = findViewById(R.id.searchButton)
         itemDetailsTextView = findViewById(R.id.itemDetailsTextView)
+        quantityRow = findViewById(R.id.quantityRow)
         quantityInput = findViewById(R.id.quantityInput)
         addItemButton = findViewById(R.id.addItemButton)
         billItemsTextView = findViewById(R.id.billItemsTextView)
         printBillButton = findViewById(R.id.printBillButton)
 
+        itemIdInput.doOnTextChanged { _, _, _, _ ->
+            currentItem = null
+            quantityRow.visibility = View.GONE
+            itemDetailsTextView.visibility = View.GONE
+        }
+
         searchButton.setOnClickListener {
-            val itemId = itemIdInput.text.toString().trim()
-            if (itemId.isNotEmpty()) {
-                CoroutineScope(Dispatchers.IO).launch {
-                    searchItemById(itemId)
-                }
+            val itemId = itemIdInput.text.toString().trim().toIntOrNull()
+            if (itemId == null) {
+                itemIdInput.error = "Enter a valid product ID"
+            } else {
+                lifecycleScope.launch { searchItemById(itemId) }
             }
         }
 
@@ -135,33 +144,26 @@ class BillActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun searchItemById(itemId: String) {
-        val db = AppDatabase.getDatabase(this)
-        val item = db.inventoryDao().getItemById(itemId.toInt())
-
-        withContext(Dispatchers.Main) {
-            if (item != null) {
-                currentItem = item
-                itemIdInput.isEnabled = false
-                itemDetailsTextView.visibility = View.VISIBLE
-                quantityInput.visibility = View.VISIBLE
-                addItemButton.visibility = View.VISIBLE
-                billItemsTextView.visibility = View.VISIBLE
-
-                itemDetailsTextView.text = "Item: ${item.name}, Price: ₹${item.sellingPrice}"
-            } else {
-                itemDetailsTextView.visibility = View.VISIBLE
-                itemDetailsTextView.text = "Item not found."
-            }
+    private suspend fun searchItemById(itemId: Int) {
+        val item = AppDatabase.getDatabase(this).inventoryDao().getItemById(itemId)
+        if (itemIdInput.text.toString().trim().toIntOrNull() != itemId) return
+        currentItem = item
+        itemDetailsTextView.visibility = View.VISIBLE
+        if (item == null) {
+            quantityRow.visibility = View.GONE
+            itemDetailsTextView.text = "No product found for ID $itemId."
+            return
         }
+        quantityRow.visibility = View.VISIBLE
+        quantityInput.setText("1")
+        updateTotalPrice()
     }
 
     private fun updateTotalPrice() {
         currentItem?.let {
             val quantity = quantityInput.text.toString().toIntOrNull() ?: 0
-            val totalPrice = quantity * it.sellingPrice
             itemDetailsTextView.text =
-                "Item: ${it.name}, Price: ₹${it.sellingPrice}, Total: ₹$totalPrice"
+                "${it.name}\n${formatRupees(it.sellingPrice)} each · ${formatRupees(quantity * it.sellingPrice)} for $quantity"
         }
     }
 
@@ -177,7 +179,8 @@ class BillActivity : AppCompatActivity() {
 
                 // Update the bill details with numbering and formatted string
                 billDetails.append("$itemCount. ${if (it.name.length > 11) it.name.slice(0..11) else it.name}: ₹${it.sellingPrice} * $quantity = ₹$totalPrice\n")
-                billItemsTextView.text = "${billDetails}\nCurrent Total: ₹$totalBillValue"
+                previewLines.add("${it.name}\n$quantity × ${formatRupees(it.sellingPrice)}  ·  ${formatRupees(totalPrice)}")
+                updateBillPreview()
 
                 // Reset input fields
                 itemIdInput.isEnabled = true
@@ -185,24 +188,23 @@ class BillActivity : AppCompatActivity() {
                 quantityInput.text.clear()
                 itemDetailsTextView.text = ""
                 itemDetailsTextView.visibility = View.GONE
-                quantityInput.visibility = View.GONE
-                addItemButton.visibility = View.GONE
+                quantityRow.visibility = View.GONE
                 currentItem = null
             }
         }
     }
 
     private fun printReceipt() {
-        val builder = AlertDialog.Builder(this@BillActivity)
-        builder.setTitle("Add 20% Discount to Bill ?")
-        //builder.setMessage("?")
+        val builder = MaterialAlertDialogBuilder(this@BillActivity)
+        builder.setTitle("Print bill")
+        builder.setMessage("Apply a 20% discount before printing?")
 
-        builder.setPositiveButton("Yes") { dialog, _ ->
+        builder.setPositiveButton("Apply discount") { dialog, _ ->
             saveBillToDatabase(twentyPercentDiscount = true)
             dialog.dismiss()
         }
 
-        builder.setNegativeButton("No") { dialog, _ ->
+        builder.setNegativeButton("Print as is") { dialog, _ ->
             saveBillToDatabase(twentyPercentDiscount = false)
             dialog.dismiss()
         }
@@ -392,7 +394,7 @@ class BillActivity : AppCompatActivity() {
 
     private fun viewBill() {
         // Create an AlertDialog Builder
-        val builder = AlertDialog.Builder(this)
+        val builder = MaterialAlertDialogBuilder(this)
         builder.setTitle("View Bill")
 
         // Inflate the custom layout for the dialog
@@ -451,7 +453,7 @@ class BillActivity : AppCompatActivity() {
 
     private fun reprintBill() {
         // Create an AlertDialog Builder
-        val builder = AlertDialog.Builder(this)
+        val builder = MaterialAlertDialogBuilder(this)
         builder.setTitle("Reprint Bill")
 
         // Inflate the custom layout for the dialog
@@ -490,13 +492,13 @@ class BillActivity : AppCompatActivity() {
 
     private fun discountBill() {
         // Create an AlertDialog to get the Bill ID
-        val builder = AlertDialog.Builder(this)
-        builder.setTitle("Enter Bill ID")
+        val builder = MaterialAlertDialogBuilder(this)
+        builder.setTitle("Find a bill to discount")
 
         // Create an EditText for the user to input the Bill ID
-        val input = EditText(this)
-        input.inputType = InputType.TYPE_CLASS_NUMBER
-        builder.setView(input)
+        val form = layoutInflater.inflate(R.layout.dialog_reprint_bill, null)
+        val input = form.findViewById<EditText>(R.id.reprintBillIdInput)
+        builder.setView(form)
 
         builder.setPositiveButton("OK") { dialog, _ ->
             val billId = input.text.toString().toIntOrNull()
@@ -522,7 +524,7 @@ class BillActivity : AppCompatActivity() {
                 if (bill != null && bill.discount == 0.0) {
                     // Show discount input dialog
                     showDiscountInputDialog(bill)
-                } else if(bill?.discount!! > 0.0) {
+                } else if (bill != null && bill.discount > 0.0) {
                     Toast.makeText(this@BillActivity, "Already discount is applied to this bill", Toast.LENGTH_LONG).show()
                 }
                 else {
@@ -533,39 +535,27 @@ class BillActivity : AppCompatActivity() {
     }
 
     private fun showDiscountInputDialog(bill: Bill) {
-        val builder = AlertDialog.Builder(this)
-        builder.setTitle("Enter Discount")
-
-        // Create an EditText for the discount input
-        val layout = LinearLayout(this)
-
-        val info = TextView(this)
-        info.text = "Total amount:  ₹ ${bill.totalAmount}"
-        layout.addView(info, 0)
-
-        val discountInput = EditText(this)
-        discountInput.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        discountInput.hint = "Enter discount amount:"
-        layout.addView(discountInput, 1)
-
-        builder.setView(layout)
-
-        builder.setPositiveButton("OK") { dialog, _ ->
-            val discount = discountInput.text.toString().toDoubleOrNull() ?: 0.0
-            if (discount < bill.totalAmount) {
-                updateBillWithDiscount(bill, discount)
-                dialog.dismiss()
-            } else {
-                Toast.makeText(
-                    this@BillActivity,
-                    "Discount amount should be less than bill amount",
-                    Toast.LENGTH_LONG
-                ).show()
+        val builder = MaterialAlertDialogBuilder(this)
+        builder.setTitle("Apply discount")
+        builder.setMessage("Bill total: ${formatRupees(bill.totalAmount)}")
+        val form = layoutInflater.inflate(R.layout.dialog_discount_bill, null)
+        val discountInput = form.findViewById<EditText>(R.id.discountAmount)
+        val dialog = builder.setView(form)
+            .setPositiveButton("Apply", null)
+            .setNegativeButton("Cancel", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val discount = discountInput.text.toString().trim().toDoubleOrNull()
+                if (discount == null || !discount.isFinite() || discount <= 0 || discount >= bill.totalAmount) {
+                    discountInput.error = "Enter an amount above zero and below the bill total"
+                } else {
+                    updateBillWithDiscount(bill, discount)
+                    dialog.dismiss()
+                }
             }
         }
-
-        builder.setNegativeButton("Cancel") { dialog, _ -> dialog.cancel() }
-        builder.show()
+        dialog.show()
     }
 
     private fun updateBillWithDiscount(bill: Bill, discount: Double) {
@@ -585,6 +575,15 @@ class BillActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateBillPreview() {
+        val hasItems = itemCount > 0
+        billItemsTextView.text = previewLines.joinToString("\n\n")
+        billItemsTextView.visibility = if (hasItems) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.billEmpty).visibility = if (hasItems) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.billTotal).text = "Total  ${formatRupees(totalBillValue)}"
+        printBillButton.isEnabled = hasItems
+    }
+
     private fun resetBill() {
         itemIdInput.text.clear()
         quantityInput.text.clear()
@@ -593,12 +592,14 @@ class BillActivity : AppCompatActivity() {
         billItemsTextView.text = ""
         billItemsTextView.visibility = View.GONE
         itemDetailsTextView.visibility = View.GONE
-        quantityInput.visibility = View.GONE
-        addItemButton.visibility = View.GONE
+        quantityRow.visibility = View.GONE
 
         billDetails = StringBuilder()
+        previewLines.clear()
         totalBillValue = 0.0
         itemCount = 0
+        currentItem = null
+        updateBillPreview()
 
         itemIdInput.isEnabled = true
     }

@@ -2,6 +2,7 @@
 package com.reachtechlabs.crackers
 
 import android.os.Bundle
+import android.view.View
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -25,6 +26,7 @@ class DashboardActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_dashboard)
+        configureToolbar(R.id.dashboardToolbar)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
@@ -62,7 +64,7 @@ class DashboardActivity : AppCompatActivity() {
             // Update UI on the main thread
             withContext(Dispatchers.Main) {
                 totalSalesAmountTextView.text =
-                    "Total Sales: ₹${totalSalesAmount}"
+                    formatRupees(totalSalesAmount)
 
                 // Clear the list and display the daily sales instead of individual bills
                 sales.clear()
@@ -71,6 +73,7 @@ class DashboardActivity : AppCompatActivity() {
                     val amount = sale.value.sumOf { it.totalSales } - taMap.getOrDefault(date, 0).toDouble()
                     sales.add(DailySales(convertDateToMillis(date), amount))
                 }
+                findViewById<View>(R.id.salesEmpty).visibility = if (sales.isEmpty()) View.VISIBLE else View.GONE
                 totalSalesAdapter.notifyDataSetChanged()
             }
         }

@@ -2,6 +2,9 @@ package com.reachtechlabs.crackers
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.annotation.IdRes
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -38,3 +41,11 @@ fun convertDateToMillis(dateString: String): Long {
         return date.time
     } else return 0L
 }
+internal fun AppCompatActivity.configureToolbar(@IdRes toolbarId: Int) {
+    val toolbar = findViewById<Toolbar>(toolbarId)
+    setSupportActionBar(toolbar)
+    supportActionBar?.setDisplayHomeAsUpEnabled(true)
+    toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
+}
+
+internal fun formatRupees(amount: Double): String = "₹%,.2f".format(Locale("en", "IN"), amount)

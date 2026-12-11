@@ -1,7 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.Crackers" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">#85D6C5</item>
+        <item name="colorOnPrimary">#00382F</item>
+        <item name="colorSurfaceContainerLow">#1A2B25</item>
+        <item name="colorSurface">#101B17</item>
+        <item name="colorOnSurface">#DFEAE4</item>
     </style>
 </resources>
