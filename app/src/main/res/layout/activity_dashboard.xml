@@ -10,4 +10,5 @@
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/salesEmpty" android:visibility="gone" android:layout_marginTop="8dp" android:text="No sales recorded yet." style="@style/PosBody" />
     </LinearLayout>
     <androidx.recyclerview.widget.RecyclerView android:layout_width="match_parent" android:layout_height="0dp" android:id="@+id/billsRecyclerView" android:layout_weight="1" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="12dp" android:clipToPadding="false" />
+    <include layout="@layout/primary_navigation" />
 </LinearLayout>

@@ -49,6 +49,7 @@ class InventoryActivity : AppCompatActivity() {
         setContentView(R.layout.activity_inventory)
 
         configureToolbar(R.id.toolBar)
+        configurePrimaryNavigation()
         supportActionBar?.title = "Inventory"
 
         recyclerView = findViewById(R.id.inventoryRecyclerView)
