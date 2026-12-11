@@ -2,6 +2,14 @@
 
 - An android app developed to manage/bill crackers sale
 
+### Run locally
+
+1. Install JDK 21 and Android SDK Platform 34. The Gradle daemon uses JDK 21 even when Android Studio itself runs on a newer Java version.
+2. Open this repository in Android Studio and let Gradle sync.
+3. Select the `app` configuration and an emulator or device running Android 7.0 (API 24) or later, then click Run.
+
+To build and run the local unit tests from a terminal, use `./gradlew :app:assembleDebug :app:testDebugUnitTest`.
+
 ### Todo
 
 **Dashboard**
