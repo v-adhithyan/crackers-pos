@@ -14,6 +14,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.Upsert
 import java.util.Date
 
 @Entity(tableName = "inventory")
@@ -57,6 +58,12 @@ data class TaDisplay (
 interface InventoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(item: InventoryItem)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(items: List<InventoryItem>)
+
+    @Upsert
+    suspend fun upsertAll(items: List<InventoryItem>)
 
     @Query("SELECT * FROM inventory WHERE id = :id")
     suspend fun getItemById(id: Int): InventoryItem?

@@ -26,8 +26,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
-import java.io.OutputStreamWriter
 import java.net.URI
 
 class InventoryActivity : AppCompatActivity() {
@@ -254,11 +252,6 @@ class InventoryActivity : AppCompatActivity() {
             val db = AppDatabase.getDatabase(this@InventoryActivity)
             val items = db.inventoryDao().getAllItems()
 
-            val csvBuilder = StringBuilder()
-            items.forEach { item ->
-                csvBuilder.append("${item.id},${item.name},${item.mrp},${item.sellingPrice}\n")
-            }
-
             val inventoryDir = File(getExternalFilesDir(null), "Inventory")
             if(!inventoryDir.exists()) {
                 inventoryDir.mkdirs()
@@ -268,10 +261,8 @@ class InventoryActivity : AppCompatActivity() {
             println("file path $filePath")
 
             try {
-                FileOutputStream(filePath).use { fos ->
-                    OutputStreamWriter(fos).use { writer ->
-                        writer.write(csvBuilder.toString())
-                    }
+                filePath.bufferedWriter().use { writer ->
+                    writeInventoryCsv(items, writer)
                 }
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
@@ -295,7 +286,7 @@ class InventoryActivity : AppCompatActivity() {
     private fun importCsv() {
         val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
             type = "*/*"
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain"))
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain", "text/csv"))
             addCategory(Intent.CATEGORY_OPENABLE)
         }
         startActivityForResult(intent, IMPORT_CSV_REQUEST_CODE)
@@ -314,17 +305,15 @@ class InventoryActivity : AppCompatActivity() {
         Toast.makeText(this@InventoryActivity, "Importing file", Toast.LENGTH_LONG).show()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if(uri != null) {
-                    val inputStream = contentResolver.openInputStream(uri)
-                    importNewItemsFromCsv(this@InventoryActivity, AppDatabase.getDatabase(this@InventoryActivity).inventoryDao(), inputStream)
-                    inputStream?.close()
-                    withContext(Dispatchers.Main) {
-                        fetchInventoryItems()
-                    }
-                } else {
-                    throw Exception("File is not valid")
+                requireNotNull(uri) { "No file selected" }
+                val stream = requireNotNull(contentResolver.openInputStream(uri)) {
+                    "Could not open the selected file"
                 }
-
+                val items = stream.bufferedReader().use { parseInventoryCsv(it.readText()) }
+                AppDatabase.getDatabase(this@InventoryActivity).inventoryDao().upsertAll(items)
+                withContext(Dispatchers.Main) {
+                    fetchInventoryItems()
+                }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@InventoryActivity, "Import failed .. ${e.message}", Toast.LENGTH_LONG).show()

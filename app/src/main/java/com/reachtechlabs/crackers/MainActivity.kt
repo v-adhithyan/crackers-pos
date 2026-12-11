@@ -24,7 +24,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 class MainActivity : AppCompatActivity() {
@@ -81,10 +83,16 @@ class MainActivity : AppCompatActivity() {
         db = AppDatabase.getDatabase(this)
         inventoryDao = db.inventoryDao()
         lifecycleScope.launch {
-            val csvHash = generateCsvHash()
+            val csvData = withContext(Dispatchers.IO) {
+                assets.open("inventory.csv").bufferedReader().use { it.readText() }
+            }
+            val csvHash = csvData.hashCode().toString()
             val storedHash = getStoredCsvHash()
             if (csvHash != storedHash) {
-                importNewItemsFromCsv(this@MainActivity, inventoryDao)
+                val items = withContext(Dispatchers.Default) {
+                    parseInventoryCsv(csvData).map { it.copy(name = it.name.uppercase()) }
+                }
+                inventoryDao.insertMissing(items)
                 saveCsvHash(csvHash)
                 Toast.makeText(
                     this@MainActivity,
@@ -108,12 +116,6 @@ class MainActivity : AppCompatActivity() {
         val editor = sharedPreferences.edit()
         editor.putString("csv_hash", hash)
         editor.apply()
-    }
-
-    private fun generateCsvHash(): String {
-        val inputStream = assets.open("inventory.csv")
-        val csvData = inputStream.bufferedReader().use { it.readText() }
-        return csvData.hashCode().toString()
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
