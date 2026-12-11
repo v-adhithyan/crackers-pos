@@ -10,10 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class EditItemActivity : AppCompatActivity() {
     private lateinit var itemNameInput: EditText
@@ -51,32 +48,42 @@ class EditItemActivity : AppCompatActivity() {
     }
 
     private suspend fun loadItemDetails(itemId: Int) {
-        val db = AppDatabase.getDatabase(this)
-        item = db.inventoryDao().getItemById(itemId)!!
-        itemIdTextView.text = "Cracker $itemId  ·  MRP ${formatRupees(item.mrp)}"
-        withContext(Dispatchers.Main) {
-            item.let {
-                itemNameInput.setText(item.name)
-                itemPriceInput.setText(item.sellingPrice.toString())
-                saveButton.isEnabled = true
-            }
+        val found = AppDatabase.getDatabase(this).inventoryDao().getItemById(itemId)
+        if (found == null) {
+            closeMissingCracker()
+            return
         }
+        item = found
+        itemIdTextView.text = "Cracker $itemId  ·  MRP ${formatRupees(item.mrp)}"
+        itemNameInput.setText(item.name)
+        itemPriceInput.setText(item.sellingPrice.toString())
+        saveButton.isEnabled = true
     }
 
     private fun updateItem() {
         val newName = itemNameInput.text.toString().trim()
         val newPrice = itemPriceInput.text.toString().trim().toDoubleOrNull() ?: 0.0
-        AuditLogger.log(this, "Edit cracker", "update cracker ID: $itemId with $newName and $newPrice, old was ${item.name} and ${item.sellingPrice}")
-        if (newName.isNotEmpty() && newPrice > 0) {
-            val db = AppDatabase.getDatabase(this)
-            CoroutineScope(Dispatchers.IO).launch {
-                val updatedItem = InventoryItem(itemId, newName, item.mrp, newPrice)
-                db.inventoryDao().updateItem(updatedItem)
-                runOnUiThread {
-                    Toast.makeText(this@EditItemActivity, "Cracker updated.", Toast.LENGTH_LONG).show()
-                    finish()
-                }
+        if (newName.isEmpty() || newPrice <= 0) return
+
+        saveButton.isEnabled = false
+        lifecycleScope.launch {
+            val dao = AppDatabase.getDatabase(this@EditItemActivity).inventoryDao()
+            if (dao.updateItem(item.copy(name = newName, sellingPrice = newPrice)) == 0) {
+                closeMissingCracker()
+                return@launch
             }
+            AuditLogger.log(
+                this@EditItemActivity,
+                "Edit cracker",
+                "Updated cracker ID $itemId with $newName and $newPrice, old was ${item.name} and ${item.sellingPrice}"
+            )
+            Toast.makeText(this@EditItemActivity, "Cracker updated.", Toast.LENGTH_LONG).show()
+            finish()
         }
+    }
+
+    private fun closeMissingCracker() {
+        Toast.makeText(this, R.string.inventory_cracker_unavailable, Toast.LENGTH_SHORT).show()
+        finish()
     }
 }

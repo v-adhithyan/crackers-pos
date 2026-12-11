@@ -45,10 +45,7 @@ class InventoryAdapter(private var items: List<InventoryItem>, private val onIte
         notifyDataSetChanged()
     }
 
-    fun getItem(position: Int): InventoryItem {
-        return items[position]
-    }
-
+    fun getItem(position: Int): InventoryItem? = items.getOrNull(position)
 
 }
 

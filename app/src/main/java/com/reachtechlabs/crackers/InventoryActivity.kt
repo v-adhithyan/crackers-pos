@@ -20,7 +20,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -72,6 +74,15 @@ class InventoryActivity : AppCompatActivity() {
             }
         )
         enableSwipeToDeleteItem()
+        val dao = AppDatabase.getDatabase(this).inventoryDao()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                dao.observeAllItems().collect { items ->
+                    inventoryList = items
+                    filterInventory()
+                }
+            }
+        }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -79,11 +90,6 @@ class InventoryActivity : AppCompatActivity() {
             insets
         }
         AuditLogger.log(this, "Inventory activity", "loaded ..")
-    }
-
-    override fun onResume() {
-        super.onResume()
-        fetchInventoryItems()
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -104,15 +110,6 @@ class InventoryActivity : AppCompatActivity() {
             }
 
             else -> super.onOptionsItemSelected(item)
-        }
-    }
-
-    private fun fetchInventoryItems() {
-        val db = AppDatabase.getDatabase(this)
-
-        lifecycleScope.launch {
-            inventoryList = db.inventoryDao().getAllItems()
-            filterInventory()
         }
     }
 
@@ -167,7 +164,6 @@ class InventoryActivity : AppCompatActivity() {
                         Toast.makeText(
                             this@InventoryActivity, R.string.inventory_cracker_added, Toast.LENGTH_SHORT
                         ).show()
-                        fetchInventoryItems()
                     } catch (error: SQLiteException) {
                         Log.e("InventoryActivity", "Could not add cracker", error)
                         Toast.makeText(
@@ -202,7 +198,7 @@ class InventoryActivity : AppCompatActivity() {
 
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
                 val position = viewHolder.adapterPosition
-                val item = inventoryAdapter.getItem(position)
+                val item = inventoryAdapter.getItem(position) ?: return
 
                 val builder = MaterialAlertDialogBuilder(this@InventoryActivity)
                 builder.setTitle("Delete cracker?")
@@ -215,21 +211,27 @@ class InventoryActivity : AppCompatActivity() {
                         "delete cracker with ID ${item.id}"
                     )
                     lifecycleScope.launch {
-                        db.inventoryDao().deleteItem(item)
-                        inventoryList = inventoryList.filterNot { it.id == item.id }
-                        filterInventory()
-                        Toast.makeText(this@InventoryActivity, "Cracker deleted.", Toast.LENGTH_LONG)
-                            .show()
+                        try {
+                            db.inventoryDao().deleteItem(item)
+                            Toast.makeText(this@InventoryActivity, "Cracker deleted.", Toast.LENGTH_LONG)
+                                .show()
+                        } catch (error: SQLiteException) {
+                            Log.e("InventoryActivity", "Could not delete cracker", error)
+                            filterInventory()
+                            Toast.makeText(
+                                this@InventoryActivity, R.string.inventory_delete_failed, Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                     dialog.dismiss()
                 }
 
                 builder.setNegativeButton("No") { dialog, _ ->
-                    inventoryAdapter.notifyItemChanged(position)
+                    filterInventory()
                     dialog.dismiss()
                 }
 
-                builder.setOnCancelListener { inventoryAdapter.notifyItemChanged(position) }
+                builder.setOnCancelListener { filterInventory() }
                 builder.create().show()
             }
         })
@@ -300,9 +302,6 @@ class InventoryActivity : AppCompatActivity() {
                 }
                 val items = stream.bufferedReader().use { parseInventoryCsv(it.readText()) }
                 AppDatabase.getDatabase(this@InventoryActivity).inventoryDao().upsertAll(items)
-                withContext(Dispatchers.Main) {
-                    fetchInventoryItems()
-                }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@InventoryActivity, "Import failed .. ${e.message}", Toast.LENGTH_LONG).show()

@@ -15,6 +15,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
 import java.util.Date
 
 @Entity(tableName = "inventory")
@@ -71,11 +72,14 @@ interface InventoryDao {
     @Query("SELECT * FROM inventory")
     suspend fun getAllItems(): List<InventoryItem>
 
+    @Query("SELECT * FROM inventory")
+    fun observeAllItems(): Flow<List<InventoryItem>>
+
     @Query("SELECT COUNT(*) FROM inventory")
     suspend fun getItemCount(): Int
 
     @Update
-    suspend fun updateItem(item: InventoryItem)
+    suspend fun updateItem(item: InventoryItem): Int
 
     @Delete
     suspend fun deleteItem(item: InventoryItem)

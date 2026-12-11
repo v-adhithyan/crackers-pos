@@ -88,4 +88,6 @@
     <string name="inventory_duplicate_cracker_id">This cracker ID already exists. Edit it from Inventory.</string>
     <string name="inventory_cracker_added">Cracker added.</string>
     <string name="inventory_save_failed">Could not save the cracker. Try again.</string>
+    <string name="inventory_cracker_unavailable">This cracker is no longer in inventory.</string>
+    <string name="inventory_delete_failed">Could not delete the cracker. Try again.</string>
 </resources>
