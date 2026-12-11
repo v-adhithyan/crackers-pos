@@ -22,7 +22,13 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/pos_panel" android:padding="16dp" android:layout_marginTop="16dp">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Items in this bill" style="@style/PosHeading" />
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/billEmpty" android:layout_marginTop="8dp" android:text="Add a product to start the bill." style="@style/PosBody" />
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/billItemsTextView" android:visibility="gone" android:layout_marginTop="8dp" android:lineSpacingExtra="6dp" style="@style/PosBody" />
+                <LinearLayout
+                    android:id="@+id/billItems"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

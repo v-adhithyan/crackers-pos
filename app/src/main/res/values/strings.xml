@@ -42,4 +42,12 @@
         libero vel nunc consequat, quis tincidunt nisl eleifend. Cras bibendum enim a justo luctus
         vestibulum. Fusce dictum libero quis erat maximus, vitae volutpat diam dignissim.
     </string>
+    <string name="bill_line_summary">%1$d × %2$s · %3$s</string>
+    <string name="bill_edit_line">Edit quantity for %1$s</string>
+    <string name="bill_delete_line">Delete %1$s from bill</string>
+    <string name="bill_save_quantity">Save quantity for %1$s</string>
+    <string name="bill_cancel_quantity">Cancel quantity edit for %1$s</string>
+    <string name="bill_quantity">Quantity</string>
+    <string name="bill_quantity_invalid">Enter a whole quantity greater than zero</string>
+    <string name="bill_quantity_too_large">The combined quantity is too large</string>
 </resources>

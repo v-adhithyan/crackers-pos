@@ -1,6 +1,5 @@
 package com.reachtechlabs.crackers
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.graphics.Paint
 import android.os.Bundle
 import android.os.CancellationSignal
@@ -18,15 +17,19 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.reachtechlabs.crackers.databinding.ItemBillDraftBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,15 +47,13 @@ class BillActivity : AppCompatActivity() {
     private lateinit var itemDetailsTextView: TextView
     private lateinit var quantityInput: EditText
     private lateinit var addItemButton: Button
-    private lateinit var billItemsTextView: TextView
+    private lateinit var billItems: LinearLayout
     private lateinit var printBillButton: Button
     private lateinit var quantityRow: View
     private lateinit var deviceId: String
     private var currentItem: InventoryItem? = null
-    private var billDetails = StringBuilder()
-    private val previewLines = mutableListOf<String>()
-    private var totalBillValue = 0.0
-    private var itemCount = 0
+    private val draft = BillDraft()
+    private var closeQuantityEditor: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,7 +75,7 @@ class BillActivity : AppCompatActivity() {
         quantityRow = findViewById(R.id.quantityRow)
         quantityInput = findViewById(R.id.quantityInput)
         addItemButton = findViewById(R.id.addItemButton)
-        billItemsTextView = findViewById(R.id.billItemsTextView)
+        billItems = findViewById(R.id.billItems)
         printBillButton = findViewById(R.id.printBillButton)
 
         itemIdInput.doOnTextChanged { _, _, _, _ ->
@@ -105,16 +106,7 @@ class BillActivity : AppCompatActivity() {
             addItemToBill()
         }
 
-        printBillButton.setOnClickListener {
-            // Handle print action here
-            if (billDetails.toString().isNotEmpty()) {
-                Toast.makeText(this@BillActivity, "Printing bill ..", Toast.LENGTH_LONG).show()
-                printReceipt()
-            } else {
-                Toast.makeText(this@BillActivity, "No items added to bill..", Toast.LENGTH_LONG)
-                    .show()
-            }
-        }
+        printBillButton.setOnClickListener { printReceipt() }
         deviceId = PreferenceManager(this).getDeviceName()!!
     }
 
@@ -168,30 +160,20 @@ class BillActivity : AppCompatActivity() {
     }
 
     private fun addItemToBill() {
-        val quantity = quantityInput.text.toString().toIntOrNull() ?: 0
-        if (quantity <= 0) {
-            Toast.makeText(this, "Quantity should be greater than 0", Toast.LENGTH_LONG).show()
-        } else {
-            currentItem?.let {
-                val totalPrice = quantity * it.sellingPrice
-                totalBillValue += totalPrice
-                itemCount++
-
-                // Update the bill details with numbering and formatted string
-                billDetails.append("$itemCount. ${if (it.name.length > 11) it.name.slice(0..11) else it.name}: ₹${it.sellingPrice} * $quantity = ₹$totalPrice\n")
-                previewLines.add("${it.name}\n$quantity × ${formatRupees(it.sellingPrice)}  ·  ${formatRupees(totalPrice)}")
-                updateBillPreview()
-
-                // Reset input fields
-                itemIdInput.isEnabled = true
-                itemIdInput.text.clear()
-                quantityInput.text.clear()
-                itemDetailsTextView.text = ""
-                itemDetailsTextView.visibility = View.GONE
-                quantityRow.visibility = View.GONE
-                currentItem = null
-            }
+        val item = currentItem ?: return
+        val quantity = quantityInput.text.toString().trim().toIntOrNull()
+        if (quantity == null || quantity <= 0) {
+            quantityInput.error = getString(R.string.bill_quantity_invalid)
+            return
         }
+        if (!draft.add(item, quantity)) {
+            quantityInput.error = getString(R.string.bill_quantity_too_large)
+            return
+        }
+
+        itemIdInput.text.clear()
+        quantityInput.text.clear()
+        updateBillPreview()
     }
 
     private fun printReceipt() {
@@ -362,22 +344,8 @@ class BillActivity : AppCompatActivity() {
     }
 
     private fun saveBillToDatabase(twentyPercentDiscount: Boolean = false) {
-        lateinit var bill: Bill
-        if (twentyPercentDiscount) {
-            val discount = totalBillValue * 0.2
-            bill = Bill(
-                items = billDetails.toString(),
-                totalAmount = totalBillValue - discount,
-                discount = discount,
-                date = System.currentTimeMillis()
-            )
-        } else {
-            bill = Bill(
-                items = billDetails.toString(),
-                totalAmount = totalBillValue,
-                date = System.currentTimeMillis()
-            )
-        }
+        val discountRate = if (twentyPercentDiscount) 0.2 else 0.0
+        val bill = draft.toBill(System.currentTimeMillis(), discountRate)
         // Save the bill to the database
         CoroutineScope(Dispatchers.IO).launch {
             val db = AppDatabase.getDatabase(this@BillActivity)
@@ -576,31 +544,77 @@ class BillActivity : AppCompatActivity() {
     }
 
     private fun updateBillPreview() {
-        val hasItems = itemCount > 0
-        billItemsTextView.text = previewLines.joinToString("\n\n")
-        billItemsTextView.visibility = if (hasItems) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.billEmpty).visibility = if (hasItems) View.GONE else View.VISIBLE
-        findViewById<TextView>(R.id.billTotal).text = "Total  ${formatRupees(totalBillValue)}"
+        closeQuantityEditor?.invoke()
+        billItems.removeAllViews()
+        draft.lines.forEachIndexed { index, line ->
+            val row = ItemBillDraftBinding.inflate(layoutInflater, billItems, false)
+            bindBillLine(row, index, line)
+            billItems.addView(row.root)
+        }
+        val hasItems = draft.lines.isNotEmpty()
+        billItems.isVisible = hasItems
+        findViewById<View>(R.id.billEmpty).isVisible = !hasItems
+        findViewById<TextView>(R.id.billTotal).text = "Total  ${formatRupees(draft.total)}"
         printBillButton.isEnabled = hasItems
+    }
+
+    private fun bindBillLine(row: ItemBillDraftBinding, index: Int, line: BillLine) {
+        val name = line.product.name
+        row.draftItemName.text = name
+        row.draftItemSummary.text = getString(
+            R.string.bill_line_summary,
+            line.quantity,
+            formatRupees(line.product.sellingPrice),
+            formatRupees(line.total)
+        )
+        row.editBillLine.contentDescription = getString(R.string.bill_edit_line, name)
+        row.deleteBillLine.contentDescription = getString(R.string.bill_delete_line, name)
+        row.saveBillQuantity.contentDescription = getString(R.string.bill_save_quantity, name)
+        row.cancelBillQuantity.contentDescription = getString(R.string.bill_cancel_quantity, name)
+
+        row.editBillLine.setOnClickListener {
+            closeQuantityEditor?.invoke()
+            val input = row.draftQuantity
+            val field = row.draftQuantityField
+            field.error = null
+            input.setText(line.quantity.toString())
+            row.draftLineActions.isVisible = false
+            row.draftQuantityEditor.isVisible = true
+            input.requestFocus()
+            input.selectAll()
+            input.post {
+                if (input.hasFocus()) {
+                    ViewCompat.getWindowInsetsController(input)?.show(WindowInsetsCompat.Type.ime())
+                }
+            }
+            closeQuantityEditor = {
+                ViewCompat.getWindowInsetsController(input)?.hide(WindowInsetsCompat.Type.ime())
+                input.clearFocus()
+                row.draftQuantityEditor.isVisible = false
+                row.draftLineActions.isVisible = true
+                closeQuantityEditor = null
+            }
+        }
+        row.deleteBillLine.setOnClickListener {
+            draft.remove(index)
+            updateBillPreview()
+        }
+        row.saveBillQuantity.setOnClickListener {
+            val quantity = row.draftQuantity.text.toString().trim().toIntOrNull()
+            if (quantity == null || !draft.setQuantity(index, quantity)) {
+                row.draftQuantityField.error = getString(R.string.bill_quantity_invalid)
+            } else {
+                updateBillPreview()
+            }
+        }
+        row.cancelBillQuantity.setOnClickListener { closeQuantityEditor?.invoke() }
     }
 
     private fun resetBill() {
         itemIdInput.text.clear()
         quantityInput.text.clear()
-
-        itemDetailsTextView.text = ""
-        billItemsTextView.text = ""
-        billItemsTextView.visibility = View.GONE
-        itemDetailsTextView.visibility = View.GONE
-        quantityRow.visibility = View.GONE
-
-        billDetails = StringBuilder()
-        previewLines.clear()
-        totalBillValue = 0.0
-        itemCount = 0
         currentItem = null
+        draft.clear()
         updateBillPreview()
-
-        itemIdInput.isEnabled = true
     }
 }
