@@ -50,4 +50,22 @@
     <string name="bill_quantity">Quantity</string>
     <string name="bill_quantity_invalid">Enter a whole quantity greater than zero</string>
     <string name="bill_quantity_too_large">The combined quantity is too large</string>
+    <string name="home_find_bill">Find a bill</string>
+    <string name="home_reprint">Reprint receipt</string>
+    <string name="home_last_bill">Open last bill</string>
+    <string name="home_price_check">Price check</string>
+    <string name="home_inventory">Inventory</string>
+    <string name="home_sales">Sales dashboard</string>
+    <string name="home_find">Find</string>
+    <string name="home_print">Print</string>
+    <string name="home_last_bill_title">Last bill</string>
+    <string name="home_bill_summary">Bill #%1$d · %2$s\n\n%3$s\n\nTotal %4$s</string>
+    <string name="home_no_saved_bills">No saved bills yet.</string>
+    <string name="home_bill_not_found">Bill not found.</string>
+    <string name="home_invalid_bill_number">Enter a valid bill number</string>
+    <string name="home_invalid_product_number">Enter a valid product ID</string>
+    <string name="home_product_id">Product ID</string>
+    <string name="home_product_not_found">Product not found.</string>
+    <string name="home_check_price">Check price</string>
+    <string name="home_price_result">%1$s\n%2$d × %3$s each\nTotal %4$s</string>
 </resources>

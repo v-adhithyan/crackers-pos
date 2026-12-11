@@ -1,15 +1,6 @@
 package com.reachtechlabs.crackers
 
-import android.graphics.Paint
 import android.os.Bundle
-import android.os.CancellationSignal
-import android.os.ParcelFileDescriptor
-import android.print.PageRange
-import android.print.PrintAttributes
-import android.print.PrintDocumentAdapter
-import android.print.PrintDocumentInfo
-import android.print.PrintManager
-import android.print.pdf.PrintedPdfDocument
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Menu
@@ -34,8 +25,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.FileOutputStream
-import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -50,7 +39,6 @@ class BillActivity : AppCompatActivity() {
     private lateinit var billItems: LinearLayout
     private lateinit var printBillButton: Button
     private lateinit var quantityRow: View
-    private lateinit var deviceId: String
     private var currentItem: InventoryItem? = null
     private val draft = BillDraft()
     private var closeQuantityEditor: (() -> Unit)? = null
@@ -107,7 +95,6 @@ class BillActivity : AppCompatActivity() {
         }
 
         printBillButton.setOnClickListener { printReceipt() }
-        deviceId = PreferenceManager(this).getDeviceName()!!
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -118,12 +105,12 @@ class BillActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.view_bill -> {
-                viewBill()
+                showBillLookup()
                 true
             }
 
             R.id.reprint_bill -> {
-                reprintBill()
+                showBillLookup(reprint = true)
                 true
             }
 
@@ -194,155 +181,6 @@ class BillActivity : AppCompatActivity() {
         builder.create().show()
     }
 
-    private fun print(bill: Bill) {
-        val printManager = this.getSystemService(PRINT_SERVICE) as PrintManager
-
-        // Create a custom PrintDocumentAdapter
-        val printAdapter: PrintDocumentAdapter = object : PrintDocumentAdapter() {
-            private var pdfDocument: PrintedPdfDocument? = null
-
-            override fun onLayout(
-                oldAttributes: PrintAttributes,
-                newAttributes: PrintAttributes,
-                cancellationSignal: CancellationSignal,
-                callback: LayoutResultCallback,
-                extras: Bundle
-            ) {
-                // Create the PrintedPdfDocument
-                pdfDocument = PrintedPdfDocument(this@BillActivity, newAttributes)
-
-                // Create a new print document info
-                val info = PrintDocumentInfo.Builder("receipt")
-                    .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-                    .build()
-
-                // Report layout finished
-                callback.onLayoutFinished(info, true)
-            }
-
-            override fun onWrite(
-                pages: Array<PageRange>,
-                destination: ParcelFileDescriptor,
-                cancellationSignal: CancellationSignal,
-                callback: WriteResultCallback
-            ) {
-                // Start a new page
-                val page = pdfDocument!!.startPage(0)
-                if (page != null) {
-                    val canvas = page.canvas
-                    val paint = Paint().apply {
-                        textSize = 30f
-                    }
-                    val xPos = 50
-                    var yPos = 50
-
-                    // Draw header
-                    canvas.drawText(
-                        "Arulmigu Masaniamman Agenies",
-                        xPos.toFloat(),
-                        yPos.toFloat(),
-                        paint
-                    )
-                    yPos += 40
-                    canvas.drawText(
-                        "-------------------------------",
-                        xPos.toFloat(),
-                        yPos.toFloat(),
-                        paint
-                    )
-                    yPos += 40
-                    // Draw bill ID
-                    val billId = bill?.id
-                    val billDate = getReadableDateTime(bill?.date!!)
-                    canvas.drawText(
-                        "Bill no: $billId ($billDate) - d$deviceId",
-                        xPos.toFloat(),
-                        yPos.toFloat(),
-                        paint
-                    )
-                    yPos += 40
-
-
-                    // Draw bill items
-                    val billLines = bill?.items.toString().split("\n")
-                    billLines.forEach { line ->
-                        if (line.isNotBlank()) {
-                            canvas.drawText(line, xPos.toFloat(), yPos.toFloat(), paint)
-                            yPos += 30
-                        }
-                    }
-
-                    // Draw total amount
-                    canvas.drawText(
-                        "-------------------------------",
-                        xPos.toFloat(),
-                        yPos.toFloat(),
-                        paint
-                    )
-                    yPos += 30
-                    canvas.drawText(
-                        "Total: ₹${bill.totalAmount}",
-                        xPos.toFloat(),
-                        yPos.toFloat(),
-                        paint
-                    )
-                    yPos += 40
-
-                    if (bill.discount > 0) {
-                        canvas.drawText(
-                            "Original Total: ₹${bill.totalAmount + bill.discount}, Discount ₹${bill.discount} ",
-                            xPos.toFloat(),
-                            yPos.toFloat(),
-                            paint
-                        )
-                        yPos += 40
-                    }
-
-                    // Draw footer
-                    canvas.drawText(
-                        "-------------------------------",
-                        xPos.toFloat(),
-                        yPos.toFloat(),
-                        paint
-                    )
-                    yPos += 30
-                    canvas.drawText(
-                        "Wish you a safe & Happy Deepavali :)",
-                        xPos.toFloat(),
-                        yPos.toFloat(),
-                        paint
-                    )
-
-                    // Finish the page
-                    pdfDocument!!.finishPage(page)
-
-                    // Write the document to the destination
-                    try {
-                        FileOutputStream(destination.fileDescriptor).use { out ->
-                            pdfDocument!!.writeTo(out)
-                        }
-                    } catch (e: IOException) {
-                        e.printStackTrace()
-                    } finally {
-                        pdfDocument!!.close()
-                        pdfDocument = null
-                    }
-
-                    // Finish writing
-                    callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
-                }
-            }
-
-            override fun onFinish() {
-                super.onFinish()
-                resetBill()
-            }
-        }
-
-        // Print the document
-        printManager.print("Receipt", printAdapter, null)
-    }
-
     private fun saveBillToDatabase(twentyPercentDiscount: Boolean = false) {
         val discountRate = if (twentyPercentDiscount) 0.2 else 0.0
         val bill = draft.toBill(System.currentTimeMillis(), discountRate)
@@ -353,109 +191,11 @@ class BillActivity : AppCompatActivity() {
             val lastBill = db.billDao().getLastInsertedBill()
             withContext(Dispatchers.Main) {
                 lastBill?.let {
-                    print(it)
+                    printReceipt(it, onFinished = ::resetBill)
                 }
             }
 
         }
-    }
-
-    private fun viewBill() {
-        // Create an AlertDialog Builder
-        val builder = MaterialAlertDialogBuilder(this)
-        builder.setTitle("View Bill")
-
-        // Inflate the custom layout for the dialog
-        val dialogView = layoutInflater.inflate(R.layout.dialog_view_bill, null)
-        builder.setView(dialogView)
-
-        // Initialize dialog UI elements
-        val billIdInput = dialogView.findViewById<EditText>(R.id.billIdInput)
-        val billDetailsTextView = dialogView.findViewById<TextView>(R.id.billDetailsTextView)
-
-        // Set the positive button
-        builder.setPositiveButton("View") { dialog, _ ->
-            // This callback will not be used for dismissing the dialog
-        }
-        builder.setNegativeButton("Cancel") { dialog, _ -> dialog.dismiss() }
-        // Create the dialog
-        val dialog = builder.create()
-        dialog.setOnShowListener {
-            val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            positiveButton.setOnClickListener {
-                val billId = billIdInput.text.toString().trim()
-                if (billId.isNotEmpty()) {
-                    CoroutineScope(Dispatchers.IO).launch {
-                        val db = AppDatabase.getDatabase(this@BillActivity)
-                        val bill = db.billDao()
-                            .getBillById(billId.toInt()) // Fetch the bill from the database
-
-                        withContext(Dispatchers.Main) {
-                            if (bill != null) {
-                                // Format the bill details to display
-                                val billDate = getReadableDateTime(bill.date)
-                                val billDetails = "Bill ID: ${bill.id}\n" +
-                                        "Items:\n${bill.items}\n" +
-                                        "Total Amount: ₹${bill.totalAmount}\n" +
-                                        "Date: $billDate"
-
-                                billDetailsTextView.text = billDetails
-                                billDetailsTextView.visibility =
-                                    View.VISIBLE // Make TextView visible
-                            } else {
-                                billDetailsTextView.text = "Bill not found."
-                                billDetailsTextView.visibility =
-                                    View.VISIBLE // Make TextView visible
-                            }
-                        }
-                    }
-                } else {
-                    Toast.makeText(this, "Please enter a valid Bill ID.", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-        // Show the dialog
-        dialog.show()
-    }
-
-
-    private fun reprintBill() {
-        // Create an AlertDialog Builder
-        val builder = MaterialAlertDialogBuilder(this)
-        builder.setTitle("Reprint Bill")
-
-        // Inflate the custom layout for the dialog
-        val dialogView = layoutInflater.inflate(R.layout.dialog_reprint_bill, null)
-        builder.setView(dialogView)
-
-        // Initialize dialog UI elements
-        val billIdInput = dialogView.findViewById<EditText>(R.id.reprintBillIdInput)
-
-        // Set the positive button
-        builder.setPositiveButton("Print") { dialog, _ ->
-            val billId = billIdInput.text.toString().trim()
-            if (billId.isNotEmpty()) {
-                CoroutineScope(Dispatchers.IO).launch {
-                    val db = AppDatabase.getDatabase(this@BillActivity)
-                    val bill =
-                        db.billDao().getBillById(billId.toInt()) // Fetch the bill from the database
-
-                    withContext(Dispatchers.Main) {
-                        if (bill != null) {
-                            print(bill)
-                        } else {
-                            Toast.makeText(
-                                this@BillActivity,
-                                "Bill not found ..",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-                }
-            }
-        }
-        builder.setNegativeButton("Cancel") { dialog, _ -> dialog.dismiss() }
-        builder.show()
     }
 
     private fun discountBill() {

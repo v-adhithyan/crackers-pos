@@ -49,26 +49,26 @@ class MainActivity : AppCompatActivity() {
             insets
         }
         initDb()
-        // Find the button by ID
-        val billButton = findViewById<Button>(R.id.billButton)
-
-        // Set an OnClickListener to the button
-        billButton.setOnClickListener {
-            // Open BillActivity
-            val intent = Intent(this, BillActivity::class.java)
-            startActivity(intent)
+        findViewById<Button>(R.id.billButton).setOnClickListener {
+            startActivity(Intent(this, BillActivity::class.java))
         }
-
-        // Find the button by ID
-        val inventoryButton = findViewById<Button>(R.id.inventoryButton)
-
-        // Set an OnClickListener to the button
-        inventoryButton.setOnClickListener {
+        findViewById<Button>(R.id.findBillShortcut).setOnClickListener { showBillLookup() }
+        findViewById<Button>(R.id.reprintShortcut).setOnClickListener { showBillLookup(reprint = true) }
+        findViewById<Button>(R.id.lastBillShortcut).setOnClickListener {
+            lifecycleScope.launch {
+                val bill = db.billDao().getLastInsertedBill()
+                if (bill == null) {
+                    Toast.makeText(this@MainActivity, R.string.home_no_saved_bills, Toast.LENGTH_SHORT).show()
+                } else {
+                    showSavedBill(bill)
+                }
+            }
+        }
+        findViewById<Button>(R.id.priceCheckShortcut).setOnClickListener { showPriceCheck() }
+        findViewById<Button>(R.id.inventoryButton).setOnClickListener {
             showTOTPDialog(ProtectedActivity.INVENTORY)
         }
-
-        val dashboardButton = findViewById<Button>(R.id.dashboardButton)
-        dashboardButton.setOnClickListener {
+        findViewById<Button>(R.id.dashboardButton).setOnClickListener {
             showTOTPDialog(ProtectedActivity.DASHBOARD)
         }
         preferenceManager = PreferenceManager(this)

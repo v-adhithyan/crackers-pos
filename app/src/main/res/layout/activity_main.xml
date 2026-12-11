@@ -7,8 +7,74 @@
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/welcomeTextView" android:text="Arulmigu Masaniamman Agencies" style="@style/PosTitle" />
                 <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/billButton" android:text="Start a bill" android:minHeight="48dp" android:textAllCaps="false" android:layout_marginTop="16dp" />
             </LinearLayout>
-            <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/inventoryButton" android:text="Manage inventory" android:minHeight="48dp" android:textAllCaps="false" style="@style/Widget.Material3.Button.OutlinedButton" />
-            <com.google.android.material.button.MaterialButton android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/dashboardButton" android:text="View sales dashboard" android:minHeight="48dp" android:textAllCaps="false" android:layout_marginTop="8dp" style="@style/Widget.Material3.Button.OutlinedButton" />
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/findBillShortcut"
+                    style="@style/HomeShortcut"
+                    android:text="@string/home_find_bill"
+                    android:layout_marginEnd="6dp"
+                    app:icon="@drawable/ic_home_find"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/reprintShortcut"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/reprintShortcut"
+                    style="@style/HomeShortcut"
+                    android:text="@string/home_reprint"
+                    android:layout_marginStart="6dp"
+                    app:icon="@drawable/ic_home_print"
+                    app:layout_constraintStart_toEndOf="@id/findBillShortcut"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/lastBillShortcut"
+                    style="@style/HomeShortcut"
+                    android:text="@string/home_last_bill"
+                    android:layout_marginEnd="6dp"
+                    android:layout_marginTop="12dp"
+                    app:icon="@drawable/ic_home_recent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/priceCheckShortcut"
+                    app:layout_constraintTop_toBottomOf="@id/findBillShortcut" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/priceCheckShortcut"
+                    style="@style/HomeShortcut"
+                    android:text="@string/home_price_check"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginTop="12dp"
+                    app:icon="@drawable/ic_home_price"
+                    app:layout_constraintStart_toEndOf="@id/lastBillShortcut"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/reprintShortcut" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/inventoryButton"
+                    style="@style/HomeShortcut"
+                    android:text="@string/home_inventory"
+                    android:layout_marginEnd="6dp"
+                    android:layout_marginTop="12dp"
+                    app:icon="@drawable/ic_home_inventory"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/dashboardButton"
+                    app:layout_constraintTop_toBottomOf="@id/lastBillShortcut" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/dashboardButton"
+                    style="@style/HomeShortcut"
+                    android:text="@string/home_sales"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginTop="12dp"
+                    app:icon="@drawable/ic_home_sales"
+                    app:layout_constraintStart_toEndOf="@id/inventoryButton"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/priceCheckShortcut" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
