@@ -10,6 +10,10 @@
 
 To build and run the local unit tests from a terminal, use `./gradlew :app:assembleDebug :app:testDebugUnitTest`.
 
+### Adding activities
+
+All app screens are portrait-only. When registering a new activity in `app/src/main/AndroidManifest.xml`, set `android:screenOrientation="portrait"` on its `<activity>` entry.
+
 ### Todo
 
 **Dashboard**
@@ -23,6 +27,7 @@ To build and run the local unit tests from a terminal, use `./gradlew :app:assem
 - view a bill [✅]
 - delete a bill
 - edit a bill amount (discount) [✅]
+- Fix later: Starting checkout again while the first save is still running can save the same draft twice and print the wrong bill number. The window is narrow on a single device. Disable repeat checkout while saving and print the bill by its inserted ID.
 
 **Security**
 

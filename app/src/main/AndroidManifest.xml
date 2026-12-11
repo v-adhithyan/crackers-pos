@@ -14,26 +14,33 @@
         tools:targetApi="31">
         <activity
             android:name=".TaActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
         <activity
             android:name=".EditItemActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
         <activity
             android:name=".DashboardActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
         <activity
             android:name=".InventoryActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
         <activity
             android:name=".BillActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity
             android:name=".ShowInventoryActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:theme="@style/Theme.Crackers" />
         <activity
             android:name=".MainActivity"
+            android:screenOrientation="portrait"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
