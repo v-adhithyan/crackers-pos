@@ -81,4 +81,11 @@
     <string name="about_github">GitHub</string>
     <string name="about_linkedin">LinkedIn</string>
     <string name="about_no_browser">No app is available to open this link.</string>
+    <string name="inventory_add_cracker">Add cracker</string>
+    <string name="inventory_save_cracker">Save</string>
+    <string name="inventory_cracker_name_required">Enter a cracker name</string>
+    <string name="inventory_price_invalid">Enter a valid price of zero or more</string>
+    <string name="inventory_duplicate_cracker_id">This cracker ID already exists. Edit it from Inventory.</string>
+    <string name="inventory_cracker_added">Cracker added.</string>
+    <string name="inventory_save_failed">Could not save the cracker. Try again.</string>
 </resources>

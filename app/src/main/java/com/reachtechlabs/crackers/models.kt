@@ -57,7 +57,7 @@ data class TaDisplay (
 @Dao
 interface InventoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(item: InventoryItem)
+    suspend fun insert(item: InventoryItem): Long
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMissing(items: List<InventoryItem>)

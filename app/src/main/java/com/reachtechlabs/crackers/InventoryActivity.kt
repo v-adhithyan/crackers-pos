@@ -2,11 +2,12 @@ package com.reachtechlabs.crackers
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Activity
-import android.content.DialogInterface
 import android.content.Intent
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -14,6 +15,7 @@ import android.widget.EditText
 import android.widget.Toast
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.ViewCompat
@@ -22,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.reachtechlabs.crackers.databinding.DialogAddItemBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -125,56 +128,64 @@ class InventoryActivity : AppCompatActivity() {
     }
 
     private fun showItemAddDialog() {
-        val dialogBuilder = MaterialAlertDialogBuilder(this)
-        val dialogView = layoutInflater.inflate(R.layout.dialog_add_item, null)
-        dialogBuilder.setView(dialogView)
+        val form = DialogAddItemBinding.inflate(layoutInflater)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.inventory_add_cracker)
+            .setView(form.root)
+            .setPositiveButton(R.string.inventory_save_cracker, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
 
-        val itemIdEditText = dialogView.findViewById<EditText>(R.id.itemIdEditText)
-        val itemNameEditText = dialogView.findViewById<EditText>(R.id.itemNameEditText)
-        val itemMrpEditText = dialogView.findViewById<EditText>(R.id.itemMrpEditText)
-        val itemSellingPriceEditText =
-            dialogView.findViewById<EditText>(R.id.itemSellingPriceEditText)
+        dialog.setOnShowListener {
+            val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            save.setOnClickListener {
+                val id = form.itemIdEditText.positiveIntOrError(getString(R.string.cracker_id_invalid))
+                val name = form.itemNameEditText.text.toString().trim()
+                form.itemNameEditText.error =
+                    if (name.isEmpty()) getString(R.string.inventory_cracker_name_required) else null
+                val mrp = form.itemMrpEditText.readPrice()
+                val sellingPrice = form.itemSellingPriceEditText.readPrice()
+                if (id == null || name.isEmpty() || mrp == null || sellingPrice == null) {
+                    return@setOnClickListener
+                }
 
-        dialogBuilder.setTitle("Add cracker")
-        dialogBuilder.setPositiveButton("Save") { _: DialogInterface, _: Int ->
-            val itemId = itemIdEditText.text.toString()
-            val itemName = itemNameEditText.text.toString()
-            val mrp = itemMrpEditText.text.toString()
-            val sellingPrice = itemSellingPriceEditText.text.toString()
-
-            if (itemId.isNotEmpty() && itemName.isNotEmpty() && mrp.isNotEmpty() && sellingPrice.isNotEmpty()) {
-                addItemToInventory(itemId, itemName, mrp, sellingPrice)
-            } else {
-                Toast.makeText(this, "Fill in all cracker details", Toast.LENGTH_LONG).show()
+                save.isEnabled = false
+                lifecycleScope.launch {
+                    try {
+                        val dao = AppDatabase.getDatabase(this@InventoryActivity).inventoryDao()
+                        val rowId = dao.insert(InventoryItem(id, name, mrp, sellingPrice))
+                        if (rowId == -1L) {
+                            form.itemIdEditText.error = getString(R.string.inventory_duplicate_cracker_id)
+                            return@launch
+                        }
+                        AuditLogger.log(
+                            this@InventoryActivity,
+                            "Inventory activity",
+                            "Added cracker with ID $id, name $name, MRP $mrp, selling price $sellingPrice"
+                        )
+                        dialog.dismiss()
+                        Toast.makeText(
+                            this@InventoryActivity, R.string.inventory_cracker_added, Toast.LENGTH_SHORT
+                        ).show()
+                        fetchInventoryItems()
+                    } catch (error: SQLiteException) {
+                        Log.e("InventoryActivity", "Could not add cracker", error)
+                        Toast.makeText(
+                            this@InventoryActivity, R.string.inventory_save_failed, Toast.LENGTH_LONG
+                        ).show()
+                    } finally {
+                        save.isEnabled = true
+                    }
+                }
             }
         }
-        dialogBuilder.setNegativeButton("Cancel", null)
-
-        val alertDialog = dialogBuilder.create()
-        alertDialog.show()
+        dialog.show()
     }
 
-    private fun addItemToInventory(
-        itemId: String,
-        itemName: String,
-        mrp: String,
-        sellingPrice: String
-    ) {
-        val db = AppDatabase.getDatabase(this)
-        AuditLogger.log(
-            this@InventoryActivity,
-            "Inventory activity",
-            "add cracker with ID $itemId, name $itemName mrp $mrp, sellingPrice $sellingPrice"
-        )
-        lifecycleScope.launch {
-            val newItem =
-                InventoryItem(itemId.toInt(), itemName, mrp.toDouble(), sellingPrice.toDouble())
-            val inventoryDao = db.inventoryDao()
-            inventoryDao.insert(newItem)
-            Toast.makeText(this@InventoryActivity, "Cracker added.", Toast.LENGTH_LONG)
-                .show()
-            fetchInventoryItems()
-        }
+    private fun EditText.readPrice(): Double? {
+        val price = text.toString().trim().toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+        error = if (price == null) getString(R.string.inventory_price_invalid) else null
+        return price
     }
 
     private fun enableSwipeToDeleteItem() {
