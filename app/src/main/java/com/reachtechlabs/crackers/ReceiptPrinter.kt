@@ -18,7 +18,7 @@ import java.io.IOException
 internal fun Activity.printReceipt(bill: Bill, onFinished: () -> Unit = {}) {
     val printManager = this.getSystemService(Context.PRINT_SERVICE) as PrintManager
 
-    val deviceId = PreferenceManager(this).getDeviceName()!!
+    val deviceId = PreferenceManager(this).getDeviceName()
 
     // Create a custom PrintDocumentAdapter
     val printAdapter: PrintDocumentAdapter = object : PrintDocumentAdapter() {

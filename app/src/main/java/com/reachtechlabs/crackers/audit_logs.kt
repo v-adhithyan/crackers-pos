@@ -20,12 +20,12 @@ object AuditLogger {
 
         // Log the start message
         val deviceId = PreferenceManager(context).getDeviceName()
-        val startLog = formatLogMessage(activityName, deviceId!!, startTime, message)
+        val startLog = formatLogMessage(activityName, deviceId, startTime, message)
         appendLog(logFilePath, startLog)
     }
 
     private fun getCurrentTime(): String {
-        val sdf = SimpleDateFormat("dd-mm-yyyy HH:mm:ss", Locale.getDefault())
+        val sdf = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
         return sdf.format(Date())
     }
 

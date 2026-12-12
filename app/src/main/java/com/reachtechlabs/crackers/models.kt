@@ -50,11 +50,6 @@ data class Ta(
     val am: Double
 )
 
-data class TaDisplay (
-    val date: String,
-    val taAmount: Double
-)
-
 @Dao
 interface InventoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -96,6 +91,9 @@ interface BillDao {
     @Query("SELECT date, SUM(totalAmount) as totalSales FROM bills GROUP BY date ORDER BY date DESC")
     suspend fun getTotalSalesByDate(): List<DailySales>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM bills WHERE date >= :start AND date < :end)")
+    suspend fun hasBillsBetween(start: Long, end: Long): Boolean
+
     @Query("SELECT * FROM bills ORDER BY id DESC LIMIT 1")
     suspend fun getLastInsertedBill(): Bill?
 
@@ -104,14 +102,11 @@ interface BillDao {
 
     @Update
     suspend fun updateBill(bill: Bill)
-
-    @Query("SELECT date, SUM(am) as taAmount FROM ta GROUP BY date")
-    suspend fun getAllTaAmounts(): List<TaDisplay>
 }
 
 @Dao
 interface TaDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert
     suspend fun insertTa(ta: Ta)
 
     @Update
@@ -119,9 +114,6 @@ interface TaDao {
 
     @Query("SELECT * FROM ta ORDER BY date DESC")
     suspend fun getAllTa(): List<Ta>
-
-    @Query("SELECT * FROM ta where date = :date LIMIT 1")
-    suspend fun getTaByDate(date: String): Ta?
 
     @Query("DELETE FROM ta")
     suspend fun deleteAllTa()

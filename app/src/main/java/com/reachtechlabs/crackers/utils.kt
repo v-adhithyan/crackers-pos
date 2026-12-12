@@ -2,12 +2,14 @@ package com.reachtechlabs.crackers
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.provider.Settings
 import androidx.annotation.IdRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 class PreferenceManager(private val context: Context) {
     private val prefs: SharedPreferences =
@@ -19,8 +21,18 @@ class PreferenceManager(private val context: Context) {
         editor.apply()
     }
 
-    fun getDeviceName(): String? {
-        return prefs.getString("device_name", "aid")
+    fun getDeviceName(): String {
+        val savedName = prefs.getString("device_name", null)
+        if (!savedName.isNullOrBlank()) return savedName
+
+        val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+        return "pos-${androidId?.takeIf { it.isNotBlank() } ?: getFallbackDeviceId()}"
+    }
+
+    private fun getFallbackDeviceId(): String = synchronized(PreferenceManager::class.java) {
+        prefs.getString("fallback_device_id", null) ?: UUID.randomUUID().toString().also {
+            prefs.edit().putString("fallback_device_id", it).apply()
+        }
     }
 
     fun isDeviceNameSet(): Boolean {
@@ -34,13 +46,6 @@ fun getReadableDateTime(millis: Long, omitTime: Boolean = false): String {
     return formatter.format(Date(millis))
 }
 
-fun convertDateToMillis(dateString: String): Long {
-    val dateFormat = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
-    val date = dateFormat.parse(dateString)
-    if (date != null) {
-        return date.time
-    } else return 0L
-}
 internal fun AppCompatActivity.configureToolbar(@IdRes toolbarId: Int) {
     val toolbar = findViewById<Toolbar>(toolbarId)
     setSupportActionBar(toolbar)

@@ -90,4 +90,13 @@
     <string name="inventory_save_failed">Could not save the cracker. Try again.</string>
     <string name="inventory_cracker_unavailable">This cracker is no longer in inventory.</string>
     <string name="inventory_delete_failed">Could not delete the cracker. Try again.</string>
+    <string name="ta_date_required">Select a date first.</string>
+    <string name="ta_amount_invalid">Enter an amount greater than zero.</string>
+    <string name="ta_no_bills">No bills were recorded on %1$s. The adjustment was not saved.</string>
+    <string name="ta_saved">Adjustment saved.</string>
+    <string name="ta_save_failed">Could not save the adjustment. Try again.</string>
+    <string name="ta_replace_title">Replace adjustment?</string>
+    <string name="ta_replace_message">%1$s\nPrevious amount: %2$s\nNew amount: %3$s</string>
+    <string name="ta_replace">Replace</string>
+    <string name="ta_empty">No adjustments recorded yet.</string>
 </resources>

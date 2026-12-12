@@ -1,4 +1,3 @@
-// DashboardActivity.kt
 package com.reachtechlabs.crackers
 
 import android.os.Bundle
@@ -10,10 +9,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import androidx.lifecycle.lifecycleScope
+import androidx.room.withTransaction
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class DashboardActivity : AppCompatActivity() {
 
@@ -49,35 +47,16 @@ class DashboardActivity : AppCompatActivity() {
     }
 
     private fun loadBills() {
-        CoroutineScope(Dispatchers.IO).launch {
+        lifecycleScope.launch {
             val db = AppDatabase.getDatabase(this@DashboardActivity)
-            val dailySalesList = db.billDao().getTotalSalesByDate()
-
-            val taList = db.billDao().getAllTaAmounts()
-            val taMap = taList.associateBy({ it.date }, { it.taAmount })
-            val totalSalesAmount = dailySalesList.sumOf { it.totalSales } - taList.sumOf { it.taAmount }
-
-            val groupedSales = dailySalesList.groupBy { dailySales ->
-                // Convert the date to just the day, ignoring the time
-                getReadableDateTime(dailySales.date, true)  // Ensure this returns only the date part (e.g. "yyyy-MM-dd")
+            val dailySales = db.withTransaction {
+                netDailySales(db.billDao().getTotalSalesByDate(), db.taDao().getAllTa())
             }
-
-            // Update UI on the main thread
-            withContext(Dispatchers.Main) {
-                totalSalesAmountTextView.text =
-                    formatRupees(totalSalesAmount)
-
-                // Clear the list and display the daily sales instead of individual bills
-                sales.clear()
-                groupedSales.forEach { sale ->
-                    val date = sale.key
-                    val amount = sale.value.sumOf { it.totalSales } - taMap.getOrDefault(date, 0).toDouble()
-                    sales.add(DailySales(convertDateToMillis(date), amount))
-                }
-                findViewById<View>(R.id.salesEmpty).visibility = if (sales.isEmpty()) View.VISIBLE else View.GONE
-                totalSalesAdapter.notifyDataSetChanged()
-            }
+            sales.clear()
+            sales.addAll(dailySales)
+            totalSalesAmountTextView.text = formatRupees(sales.sumOf { it.totalSales })
+            findViewById<View>(R.id.salesEmpty).visibility = if (sales.isEmpty()) View.VISIBLE else View.GONE
+            totalSalesAdapter.notifyDataSetChanged()
         }
-
     }
 }
