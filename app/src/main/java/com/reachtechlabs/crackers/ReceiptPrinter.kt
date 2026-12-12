@@ -12,10 +12,15 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.print.pdf.PrintedPdfDocument
+import androidx.appcompat.app.AppCompatActivity
 import java.io.FileOutputStream
 import java.io.IOException
 
-internal fun Activity.printReceipt(bill: Bill, onFinished: () -> Unit = {}) {
+internal fun AppCompatActivity.printReceipt(bill: Bill, onFinished: () -> Unit = {}) {
+    showReceiptFeed(bill) { openPrintScreen(bill, onFinished) }
+}
+
+private fun Activity.openPrintScreen(bill: Bill, onFinished: () -> Unit) {
     val printManager = this.getSystemService(Context.PRINT_SERVICE) as PrintManager
 
     val deviceId = PreferenceManager(this).getDeviceName()
@@ -32,7 +37,7 @@ internal fun Activity.printReceipt(bill: Bill, onFinished: () -> Unit = {}) {
             extras: Bundle
         ) {
             // Create the PrintedPdfDocument
-            pdfDocument = PrintedPdfDocument(this@printReceipt, newAttributes)
+            pdfDocument = PrintedPdfDocument(this@openPrintScreen, newAttributes)
 
             // Create a new print document info
             val info = PrintDocumentInfo.Builder("receipt")
